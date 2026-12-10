@@ -1,0 +1,25 @@
+# Secrets & local overrides
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.credentials
+.smbcredentials
+*client_secret*.json
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/
+
+# Python / Node / cache artifacts
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+build/
