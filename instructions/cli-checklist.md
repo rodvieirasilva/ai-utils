@@ -112,8 +112,10 @@ Technology-agnostic standards and reminders for **creating new Command-Line Inte
 - [ ] Inject build metadata at build time: **semantic version** (`v1.2.3`), **short Git commit SHA** (`a1b2c3d`), and **UTC build timestamp** (ISO-8601).
 - [ ] Display version, commit, UTC timestamp, and the corresponding **GitHub release/tag or commit URL** in `--version` output (and include structured fields in `--version --json`).
 
-### `RELEASE.md`
-- [ ] Maintain a `RELEASE.md` documenting the exact release process:
+### Repository Documentation (`README.md`, `AGENTS.md`, `RELEASE.md`)
+- [ ] **`README.md`:** Provide a clear overview, installation instructions, usage examples (including `--output json`), demo GIFs, and `mise` development commands.
+- [ ] **`AGENTS.md`:** Document stack conventions, repository layout, essential commands, CLI output/exit-code contracts, and security guardrails for AI coding agents.
+- [ ] **`RELEASE.md`:** Document the exact release process:
   - Versioning strategy (SemVer) and changelog updates
   - Pre-release checks (tests, coverage ≥ 80%, cross-platform build, secret scan)
   - Tagging, binary/package publishing (GitHub Releases, Homebrew, mise, npm/PyPI/crates.io/AUR), and checksums

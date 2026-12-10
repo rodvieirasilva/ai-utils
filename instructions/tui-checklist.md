@@ -120,8 +120,10 @@ Technology-agnostic standards and reminders for **creating new Terminal User Int
 - [ ] Inject build metadata at build time: **semantic version** (`v1.2.3`), **short Git commit SHA** (`a1b2c3d`), and **UTC build timestamp** (ISO-8601).
 - [ ] Display this metadata visibly in `--version` and in the TUI's **About/Help overlay or status bar**, including (or linking via OSC 8 terminal hyperlink to) the corresponding **GitHub release/tag or commit URL** (`https://github.com/<owner>/<repo>/releases/tag/v1.2.3`).
 
-### `RELEASE.md`
-- [ ] Maintain a `RELEASE.md` documenting the exact release process:
+### Repository Documentation (`README.md`, `AGENTS.md`, `RELEASE.md`)
+- [ ] **`README.md`:** Provide a clear overview, installation instructions, keybinding summary, terminal screenshots/demo GIFs, and `mise` development commands.
+- [ ] **`AGENTS.md`:** Document stack conventions, repository layout, essential commands, PTY/snapshot testing rules, and security guardrails for AI coding agents.
+- [ ] **`RELEASE.md`:** Document the exact release process:
   - Versioning strategy (SemVer) and changelog updates
   - Pre-release checks (tests, coverage ≥ 80%, PTY/snapshot checks, cross-platform builds, secret scan)
   - Tagging, GitHub Releases / package manager publishing, checksums

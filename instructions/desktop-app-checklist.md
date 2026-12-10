@@ -128,8 +128,10 @@ Technology-agnostic standards and reminders for **creating new desktop applicati
 - [ ] Inject build metadata at build time: **semantic version** (`v1.2.3`), **short Git commit SHA** (`a1b2c3d`), and **UTC build timestamp** (ISO-8601).
 - [ ] Expose a dedicated **version command/flag** (e.g., `<app> version` / `--version`, plus `--json` if scriptable) and display a visible label in the **About dialog** / settings footer showing version, commit, and UTC timestamp, linked directly to the corresponding **GitHub release/tag or commit URL** (`https://github.com/<owner>/<repo>/releases/tag/v1.2.3`).
 
-### `RELEASE.md`
-- [ ] Maintain a `RELEASE.md` documenting the exact release process:
+### Repository Documentation (`README.md`, `AGENTS.md`, `RELEASE.md`)
+- [ ] **`README.md`:** Provide a clear app overview, install/download instructions, light/dark screenshots & demo GIFs, and `mise` build/dev commands.
+- [ ] **`AGENTS.md`:** Document stack conventions, repository layout, essential commands, offscreen UI test rules, and security/packaging guardrails for AI coding agents.
+- [ ] **`RELEASE.md`:** Document the exact release process:
   - Versioning strategy (SemVer) and changelog updates
   - Pre-release checks (tests, coverage ≥ 80%, offscreen UI checks, test-ID strip check, secret scan)
   - Code signing, notarization, packaging, checksums, and distribution channels

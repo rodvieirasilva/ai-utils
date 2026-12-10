@@ -181,8 +181,10 @@ Use this catalog to decide which test layers fit the project's risk profile:
 - [ ] Display a subtle, visible label (e.g., in the footer, settings, or about dialog) showing version, commit, and UTC timestamp.
 - [ ] Link the label directly to the corresponding **GitHub release/tag or commit URL** (e.g., `https://github.com/<owner>/<repo>/releases/tag/v1.2.3` or `.../commit/<sha>`) for instant traceability.
 
-### `RELEASE.md`
-- [ ] Maintain a `RELEASE.md` documenting the exact release process:
+### Repository Documentation (`README.md`, `AGENTS.md`, `RELEASE.md`)
+- [ ] **`README.md`:** Provide a clear project overview, setup/quick-start (`mise` commands), screenshots/demo GIFs, and links to live docs or related posts.
+- [ ] **`AGENTS.md`:** Document stack conventions, repository layout, essential commands, coding/testing rules, and security guardrails so AI coding agents work reliably in the repo.
+- [ ] **`RELEASE.md`:** Document the exact release process:
   - Versioning strategy (e.g., SemVer) and changelog updates
   - Pre-release verification checklist (tests, a11y, bundle check, test-ID strip check, secret scan)
   - Tagging, build/deploy steps, and post-deploy smoke verification

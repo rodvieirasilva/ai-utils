@@ -122,8 +122,10 @@ Technology-agnostic standards and reminders for **creating new backend services/
 - [ ] Inject build metadata at build time: **semantic version** (e.g., `v1.2.3`), **short Git commit SHA** (`a1b2c3d`), and **UTC build timestamp** (ISO-8601).
 - [ ] Expose this metadata in startup logs and a version/health endpoint (e.g., `/version`), including the corresponding **GitHub release/tag or commit URL** (`https://github.com/<owner>/<repo>/releases/tag/v1.2.3`).
 
-### `RELEASE.md`
-- [ ] Maintain a `RELEASE.md` documenting the exact release process:
+### Repository Documentation (`README.md`, `AGENTS.md`, `RELEASE.md`)
+- [ ] **`README.md`:** Provide a clear service overview, local setup (`mise` commands), environment variables, API/Swagger doc links, and architecture summary.
+- [ ] **`AGENTS.md`:** Document stack conventions, repository layout, essential commands, testing/migration rules, and security guardrails so AI coding agents work reliably in the repo.
+- [ ] **`RELEASE.md`:** Document the exact release process:
   - Versioning strategy (SemVer) and changelog updates
   - Pre-release checks (tests, coverage ≥ 80%, migrations dry-run, secret scan, security audit)
   - Tagging, deployment, and post-deploy smoke verification
