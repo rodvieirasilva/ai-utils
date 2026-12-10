@@ -5,6 +5,19 @@
 
 Personal collection of reusable AI utilities, agent instructions, prompts, skills, and helper scripts for coding agents and daily developer workflows.
 
+- **Project Page:** [rodvieirasilva.github.io/projects-ai-utils.html](https://rodvieirasilva.github.io/projects-ai-utils.html)
+- **Blog Post:** [Building ai-utils: Technology-Agnostic Engineering Checklists for AI Coding Agents](https://rodvieirasilva.github.io/posts-ai-utils-engineering-checklists.html) ([PT-BR](https://rodvieirasilva.github.io/posts-ai-utils-checklists-de-engenharia.html))
+
+## Engineering Checklists (`instructions/`)
+
+Technology-agnostic guides for scaffolding new projects and auditing/modernizing existing ones:
+
+- [Frontend Checklist](instructions/frontend-checklist.md)
+- [Backend Checklist](instructions/backend-checklist.md)
+- [CLI Checklist](instructions/cli-checklist.md)
+- [TUI Checklist](instructions/tui-checklist.md)
+- [Desktop App Checklist](instructions/desktop-app-checklist.md)
+
 ## Repository Structure
 
 ```text
@@ -12,6 +25,7 @@ ai-utils/
 ├── AGENTS.md                 # Instructions and conventions for coding agents
 ├── mise.toml                 # Tooling and task runner (gitleaks, lint, test)
 ├── .gitleaks.toml            # Secret scanning configuration
+├── assets/                   # Project icon and static assets
 ├── instructions/             # Reusable system/agent instruction snippets and rules
 ├── prompts/                  # Curated prompt templates for code review, planning, and docs
 ├── skills/                   # Portable agent skills (SKILL.md packages)
