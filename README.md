@@ -18,6 +18,12 @@ Technology-agnostic guides for scaffolding new projects and auditing/modernizing
 - [TUI Checklist](instructions/tui-checklist.md)
 - [Desktop App Checklist](instructions/desktop-app-checklist.md)
 
+## Skills (`skills/`)
+
+Portable `SKILL.md` packages for coding agents:
+
+- [Telegram MCP](skills/telegram-mcp/SKILL.md) - set up a Telegram MCP server and connect it to OpenCode and Antigravity
+
 ## Repository Structure
 
 ```text
