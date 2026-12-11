@@ -1,110 +1,45 @@
 ---
-name: telegram-mcp
-description: Set up and use a Telegram MCP server (chigwell/telegram-mcp) on a homelab host or Android/Termux phone, and connect it to MCP clients such as OpenCode and Antigravity.
+name: telegram
+description: Use the Telegram MCP server - send and read Telegram messages, inspect chats and search history for the connected account or bot.
 ---
 
-# Telegram MCP
+# Telegram (MCP)
 
-[telegram-mcp](https://github.com/chigwell/telegram-mcp) exposes a Telegram account or bot to MCP clients through Telethon. Transports: stdio (default), Streamable HTTP (`/mcp`) and legacy SSE (`/sse`).
+The `telegram` MCP server exposes a Telegram account or bot as MCP tools. The server URL, transport and token are configured in the MCP client (for OpenCode: `mcp.servers.telegram` in `opencode.json`).
 
-## Credentials
+## Common tasks
 
-1. Create an app at <https://my.telegram.org/apps> -> `TELEGRAM_API_ID` and `TELEGRAM_API_HASH`.
-2. Bot accounts: talk to [@BotFather](https://t.me/BotFather), `/newbot` -> `TELEGRAM_BOT_TOKEN` and the bot username.
+- **Send a message**: `send_message` with `chat_id` and `message` (not `text`).
+- **Read messages**: `list_messages`, `get_messages_after_batch`, `search_public_posts`, `mark_messages_read`.
+- **Chats and groups**: `list_topics`, `get_community_chats`, `list_communities`, `forward_messages`.
+- **Media**: `send_voice`, `send_gif`, `send_sticker`, `send_contact`, `get_media_info`.
+- **Events**: `enable_incoming_feed`, `incoming_feed_status`, `wait_for_new_message`, `wait_for_events`.
 
-Store them in a local `.env` - never commit them.
+## Sending a message to the owner
 
-## Install (Termux / Android or any Linux)
+The chat id is personal data, not a secret - keep it in the local `.env`
+(`TELEGRAM_CHAT_ID`) or read it from the incoming feed, never hardcode it in a
+shared skill or repo. Then:
 
-```sh
-pkg install -y python git            # Termux; plus rust, libjpeg-turbo, libwebp,
-                                    # freetype, littlecms, zlib, pkg-config if
-                                    # building native deps from source
-git clone https://github.com/chigwell/telegram-mcp.git
-cd telegram-mcp
-uv sync --python /data/data/com.termux/files/usr/bin/python3   # Termux
-# uv sync                                                     # regular Linux
-cp .env.example .env                # then fill API id/hash
+```
+send_message(chat_id=<from .env or feed>, message="...")
 ```
 
-Termux gotchas:
+## Finding a chat id
 
-- `uv` may try to download its own CPython - always pass `--python $PREFIX/bin/python3`.
-- Rust dependencies (`rpds-py`, `pydantic-core`, ...) need `ANDROID_API_LEVEL=30` (Android 11) when built from source.
+Bots cannot list chats (`list_chats` errors for bot accounts) and cannot start
+a chat - the human must message the bot first. Then:
 
-## Bot session
+1. call `enable_incoming_feed`
+2. read `~/.local/state/telegram-mcp/incoming_feed.jsonl` - each line has
+   `chat_id`, `name` and `username`
+3. use that `chat_id` with `send_message`
 
-The bundled `telegram-mcp-generate-session` is built for user accounts; bot tokens fail in its phone-code flow. Create the session with Telethon instead:
+## Gotchas
 
-```python
-import asyncio, os
-from telethon import TelegramClient
-from telethon.sessions import StringSession
+- `send_message` requires `chat_id` + `message`.
+- `chat_id` accepts a numeric id or `@username` (if it resolves).
+- Bots only see chats that were started with them; a user account sees all.
 
-async def main():
-    client = TelegramClient(StringSession(), int(os.environ["TELEGRAM_API_ID"]),
-                            os.environ["TELEGRAM_API_HASH"])
-    await client.connect()
-    try:
-        await client.sign_in(bot_token=os.environ["TELEGRAM_BOT_TOKEN"])
-        print(client.session.save())
-    finally:
-        await client.disconnect()
-
-asyncio.run(main())
-```
-
-Put the printed value in `.env` as `TELEGRAM_SESSION_STRING` (a secret).
-
-## Serve over HTTP
-
-```sh
-uv run telegram-mcp --transport http     # http://127.0.0.1:8765/mcp
-```
-
-Useful settings in `.env`:
-
-```sh
-TELEGRAM_MCP_HTTP_TOKEN=<secret>            # clients send: Authorization: Bearer <secret>
-MCP_ALLOWED_HOSTS=telegram.home.arpa,192.168.15.188,localhost,127.0.0.1
-```
-
-Behind a reverse proxy (Caddy example):
-
-```caddyfile
-telegram.home.arpa {
-    reverse_proxy 127.0.0.1:8765
-}
-```
-
-## Connect clients
-
-```sh
-# OpenCode (replaces the entry by name, other MCP servers untouched)
-opencode mcp add telegram --global --url http://telegram.home.arpa/mcp \
-  --header "Authorization=Bearer <secret>"
-
-# Antigravity (agy)
-agy mcp add --header "Authorization: Bearer <secret>" telegram http://telegram.home.arpa/mcp
-```
-
-Both commands are add-or-replace - running them again never duplicates the entry. `scripts/install-mcp-telegram.sh` in this repo does both at once.
-
-## Find your chat id
-
-Bots cannot list chats or message a user first. Message the bot in Telegram, then:
-
-- enable the incoming feed (`enable_incoming_feed` MCP tool), and
-- read `~/.local/state/telegram-mcp/incoming_feed.jsonl` - each line has `chat_id`, `name` and `username`.
-
-After that, `send_message` with `chat_id` and `message` works.
-
-## Verify
-
-```sh
-opencode mcp list      # telegram  connected
-agy mcp list           # telegram  http  enabled
-```
-
-A full reference setup on a rooted Moto G8 Power lives in
-[setup-motg8power](https://github.com/rodvieirasilva/setup-motg8power).
+Setup, serving and boot details live in
+[setup-motg8power/docs/telegram-mcp.md](https://github.com/rodvieirasilva/setup-motg8power/blob/main/docs/telegram-mcp.md).
