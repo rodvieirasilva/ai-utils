@@ -23,6 +23,9 @@ Technology-agnostic guides for scaffolding new projects and auditing/modernizing
 Portable `SKILL.md` packages for coding agents:
 
 - [Telegram MCP](skills/telegram-mcp/SKILL.md) - set up a Telegram MCP server and connect it to OpenCode and Antigravity
+- [waxum](skills/waxum/SKILL.md) - use the waxum WhatsApp API gateway (sessions, messages, webhooks)
+
+Install every skill into the local agent tools with `./scripts/install-skills.sh`.
 
 ## Repository Structure
 
