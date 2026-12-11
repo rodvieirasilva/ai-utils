@@ -71,6 +71,20 @@ JIDs: `5511999999999@s.whatsapp.net` (person), `...@g.us` (group).
   `POST /api/v1/sessions/{id}/webhooks/{webhook_id}/enable`
 - dead-letter queue: `GET .../webhooks/dlq`, replay `POST .../dlq/{entry_id}/replay`
 
+## Known API quirks (learned the hard way)
+
+- `GET /api/v1/sessions` can report a **stale** status (e.g. `waiting_for_qr`
+  while the session is actually paired). Use
+  `GET /api/v1/sessions/{id}/status` for the live state - it returns
+  `status`, `is_logged_in`, `socket_alive`.
+- Own number/JID: `GET /api/v1/sessions/{id}/device` returns
+  `phone_number` **with a device suffix**, e.g. `5511999999999:33@s.whatsapp.net`.
+  Strip the `:<device>` part before using it as `to`.
+- `POST .../messages/text` answers with `to` as a LID (`2073...@lid`) instead
+  of the number you sent - normal, WhatsApp resolves numbers internally.
+- `send_message`-style tools elsewhere take `message`; waxum's API field is
+  `text`.
+
 ## Notes
 
 - The service runs on the phone from `/data/adb/waxum` (binary, `.env`,
