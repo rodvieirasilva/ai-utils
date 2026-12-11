@@ -24,8 +24,18 @@ warn() { printf 'WARN: %s\n' "$*" >&2; }
 if [[ -z "$TOKEN" && -f "$ENV_FILE" ]]; then
 	TOKEN="$(
 		set -a
-		# shellcheck disable=SC1090
+		# shellcheck disable=SC1090,SC1091
 		source "$ENV_FILE"
+		set +a
+		printf '%s' "${TELEGRAM_MCP_HTTP_TOKEN:-}"
+	)"
+fi
+
+if [[ -z "$TOKEN" && -f "$HOME/.credentials" ]]; then
+	TOKEN="$(
+		set -a
+		# shellcheck disable=SC1090,SC1091
+		source "$HOME/.credentials"
 		set +a
 		printf '%s' "${TELEGRAM_MCP_HTTP_TOKEN:-}"
 	)"
