@@ -17,6 +17,7 @@ Technology-agnostic guides for scaffolding new projects and auditing/modernizing
 - [CLI Checklist](instructions/cli-checklist.md)
 - [TUI Checklist](instructions/tui-checklist.md)
 - [Desktop App Checklist](instructions/desktop-app-checklist.md)
+- [Build & Disk Hygiene Guide](instructions/build-hygiene.md)
 
 ## Skills (`skills/`)
 
