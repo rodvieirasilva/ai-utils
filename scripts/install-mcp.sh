@@ -6,11 +6,12 @@
 # - uses each tool's own CLI (opencode mcp add / agy mcp add)
 #
 # Servers:
-#   telegram    http://telegram.home.arpa/mcp      token: TELEGRAM_MCP_HTTP_TOKEN
-#   mymessages  http://mymessages.home.arpa/v1/mcp token: MYMESSAGES_MCP_TOKEN (optional,
-#               only if the mymessages server is configured with auth)
+#   telegram    ${TELEGRAM_MCP_URL:-http://telegram.home.arpa/mcp}      token: TELEGRAM_MCP_HTTP_TOKEN
+#   mymessages  ${MYMESSAGES_MCP_URL:-http://mymessages.home.arpa/v1/mcp} token: MYMESSAGES_MCP_TOKEN
+#               (optional, only if the mymessages server is configured with auth)
 #
-# Tokens come from the environment, ~/dev/setup-motg8power/.env, or ~/.credentials.
+# URLs and tokens come from the environment, ~/dev/setup-motg8power/.env, or
+# ~/.credentials (the repo defaults are the homelab addresses).
 #
 # Usage: ./scripts/install-mcp.sh
 
@@ -69,7 +70,7 @@ install() {
 # --- telegram ---------------------------------------------------------------
 TELEGRAM_TOKEN="${TELEGRAM_MCP_HTTP_TOKEN:-$(lookup TELEGRAM_MCP_HTTP_TOKEN)}"
 if [[ -n "$TELEGRAM_TOKEN" ]]; then
-	install telegram "http://telegram.home.arpa/mcp" "$TELEGRAM_TOKEN"
+	install telegram "${TELEGRAM_MCP_URL:-http://telegram.home.arpa/mcp}" "$TELEGRAM_TOKEN"
 else
 	warn "telegram: missing token TELEGRAM_MCP_HTTP_TOKEN - skipped"
 fi
