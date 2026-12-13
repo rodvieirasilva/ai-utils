@@ -12,7 +12,8 @@ The `telegram` MCP server exposes one or more Telegram accounts as MCP tools. Th
 One server can host several accounts at once - typically a personal user account and a bot - each with a label:
 
 - Labels come from the session env vars (`TELEGRAM_SESSION_STRING_<LABEL>`); the unsuffixed session is labelled `default`.
-- `list_accounts` shows every label with its username/phone and connection status. Call it first when you are unsure what exists.
+- Client-side settings are env vars too: `TELEGRAM_MCP_URL` (server endpoint) and `TELEGRAM_MCP_HTTP_TOKEN` (bearer token). On a developer machine they are usually exported from `~/.credentials`, so the same names work in the shell and in scripts - never hardcode the URL, token or labels in shared docs.
+- `list_accounts` shows every label with its username/phone and connection status. Call it first when you are unsure what exists; the env var suffixes are hints, not guarantees.
 - Chat-scoped tools accept `account="<label>"` (the exact label from `list_accounts`):
   - **Read tools without `account`** fan out to all accounts and prefix each result with `[label]`.
   - **Write tools without `account`** (sending, editing, marking read) error out in multi-account mode - always pass `account` explicitly.
