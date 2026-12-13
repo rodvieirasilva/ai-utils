@@ -55,7 +55,7 @@ All scoped to a session: `/api/v1/sessions/{id}/messages/...`
 
 - text: `POST /text` - required `to`, `text`; optional `reply_to`, `mentions`,
   `link_preview`, `send_at`
-- media: `/image`, `/video`, `/audio`, `/document`, `/sticker`
+- media: `/image`, `/video`, `/audio`, `/document`, `/sticker` (see **Sending media** below)
 - more: `/location`, `/contact`, `/poll`, `/buttons`, `/list`, `/interactive`,
   `/react`, `/edit`, `/revoke`, `/forward`, `/pin`, `/read`
 - read history: `GET /api/v1/sessions/{id}/messages`,
@@ -63,6 +63,31 @@ All scoped to a session: `/api/v1/sessions/{id}/messages/...`
 - search: `GET /api/v1/sessions/{id}/messages/search` or `/api/v1/messages/search`
 
 JIDs: `5511999999999@s.whatsapp.net` (person), `...@g.us` (group).
+
+## Sending media (correct call shapes)
+
+Media fields (`document`, `image`, `video`, `audio`, `sticker`) accept either:
+
+- inline bytes: `{"data": "<base64>", "mimetype": "application/pdf"}` - the
+  message routes keep axum's **2 MB** default body limit, so this is only good
+  for roughly 1.4 MB of raw file; or
+- `{"url": "https://..."}` - waxum fetches it server-side through its SSRF
+  guard: public http/https only. LAN/private/localhost URLs are rejected.
+
+`POST /sessions/{id}/media/upload` (multipart: `file`, optional `media_type` /
+`mimetype`; 100 MB limit) returns `url`, `direct_path`, `media_key`,
+`file_sha256`, `file_enc_sha256`, `file_length`, `mimetype`. It is meant to be
+passed back as the media field for a zero-copy send.
+
+> **Do not pass the upload response to a send endpoint (whatsapp_web).**
+> `MediaData` is an untagged enum with `Url` first, so the upload response
+> always deserializes as `Url` and waxum re-fetches the WhatsApp CDN `url` -
+> you end up sending the *encrypted blob*, which arrives but is corrupt (an APK
+> that cannot be installed, a PDF that will not open). The backend also rejects
+> genuine pre-uploaded pointers with "Pre-uploaded media not supported in this
+> context". Until waxum fixes pre-uploaded media, send small files inline as
+> base64, and for large local files use another channel (LocalSend, adb, a
+> public URL) instead.
 
 ## Webhooks
 

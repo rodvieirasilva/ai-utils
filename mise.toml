@@ -9,6 +9,18 @@ run = "./scripts/check.sh"
 description = "Scan git history and workspace for leaked credentials with gitleaks"
 run = "gitleaks git --no-banner --redact"
 
+[tasks.mcp]
+description = "Install/update every MCP server (telegram, mymessages) into OpenCode and Antigravity"
+run = "./scripts/install-mcp.sh"
+
+[tasks.skills]
+description = "Symlink every skill in skills/ into OpenCode, Antigravity, and the shared agents skills dir"
+run = "./scripts/install-skills.sh"
+
+[tasks.install]
+description = "Install everything on this machine: all MCP servers and all skills"
+depends = ["mcp", "skills"]
+
 [tasks.test]
 description = "Run all lint and secret-scanning checks"
 depends = ["lint", "secrets"]

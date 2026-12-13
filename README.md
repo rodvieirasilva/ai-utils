@@ -8,23 +8,21 @@ Personal collection of reusable AI utilities, agent instructions, prompts, skill
 - **Project Page:** [rodvieirasilva.github.io/projects-ai-utils.html](https://rodvieirasilva.github.io/projects-ai-utils.html)
 - **Blog Post:** [Building ai-utils: Technology-Agnostic Engineering Checklists for AI Coding Agents](https://rodvieirasilva.github.io/posts-ai-utils-engineering-checklists.html) ([PT-BR](https://rodvieirasilva.github.io/posts-ai-utils-checklists-de-engenharia.html))
 
-## Engineering Checklists (`instructions/`)
-
-Technology-agnostic guides for scaffolding new projects and auditing/modernizing existing ones:
-
-- [Frontend Checklist](instructions/frontend-checklist.md)
-- [Backend Checklist](instructions/backend-checklist.md)
-- [CLI Checklist](instructions/cli-checklist.md)
-- [TUI Checklist](instructions/tui-checklist.md)
-- [Desktop App Checklist](instructions/desktop-app-checklist.md)
-- [Build & Disk Hygiene Guide](instructions/build-hygiene.md)
-
 ## Skills (`skills/`)
 
 Portable `SKILL.md` packages for coding agents:
 
-- [Telegram MCP](skills/telegram-mcp/SKILL.md) - set up a Telegram MCP server and connect it to OpenCode and Antigravity
-- [waxum](skills/waxum/SKILL.md) - use the waxum WhatsApp API gateway (sessions, messages, webhooks)
+- [engineering-guides](skills/engineering-guides/SKILL.md) - technology-agnostic checklists for scaffolding and auditing projects:
+  - [Frontend Checklist](skills/engineering-guides/frontend-checklist.md)
+  - [Backend Checklist](skills/engineering-guides/backend-checklist.md)
+  - [CLI Checklist](skills/engineering-guides/cli-checklist.md)
+  - [Bash Scripting Checklist](skills/engineering-guides/bash-checklist.md)
+  - [TUI Checklist](skills/engineering-guides/tui-checklist.md)
+  - [Desktop App Checklist](skills/engineering-guides/desktop-app-checklist.md)
+  - [Mobile App Checklist](skills/engineering-guides/mobile-app-checklist.md)
+  - [Build & Disk Hygiene Guide](skills/engineering-guides/build-hygiene.md)
+- [blog-writer](skills/blog-writer/SKILL.md) - write posts and project pages for the rodvieirasilva.github.io blog (history-teller posts, seller-style project pages, cross-linking, visuals, EN + PT-BR)
+- [Telegram MCP](skills/telegram-mcp/SKILL.md) - set up a Telegram MCP server and connect it to OpenCode and Antigravity- [waxum](skills/waxum/SKILL.md) - use the waxum WhatsApp API gateway (sessions, messages, webhooks)
 
 Install every skill into the local agent tools with `./scripts/install-skills.sh`.
 

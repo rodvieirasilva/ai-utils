@@ -73,10 +73,73 @@ Posts are written **by Rodrigo, in first person**: *my homelab*, *my project*,
 *I finally got it working*. They are not a changelog and not a tutorial dump -
 they are the story of how something came to be.
 
+### Title = the story, and almost clickbait
+
+The title is the first sentence of the history, not a commit message. Name the
+thing lived - where, with what, what happened - and make it tempting. A reader
+scrolling should feel a small pull: curiosity, surprise, a promise of a payoff.
+
+| Too technical (avoid) | History title (prefer) |
+| :--- | :--- |
+| Merging Private Webhook Callbacks into telegram-mcp | How I Brought Telegram into My Homelab with MCP |
+| Migrating DNS and DHCP to AdGuard Home | Moving My Homelab from a DragonBoard to a Phone |
+| Implementing FTS5 + RRF Hybrid Search | Searching 1.2M Messages in a Second |
+| Refactoring Many Equations from Angular to React | Rewriting a Math App I Built Years Ago |
+
+Rules:
+- Prefer "How I ...", a scene, or a stake ("from X to Y") over
+  "Implementing/Merging/Refactoring <thing>".
+- Add one hook ingredient when honest: a number ("1.2M messages"), a twist
+  ("- and I had to delete almost all of it"), a stake ("before it went
+  public"), or a surprise ("the part that finally worked").
+- Never lie: the post must deliver exactly the payoff the title promises.
+- One idea, specific, no acronym pile-ups: `MCP` or `SQLite` is fine when it
+  is the point; three of them in a row is not.
+- Keep the project or place when it is part of the story ("in My Homelab",
+  "for the Blog", "on the Phone").
+- The PT-BR title is rewritten naturally, with the same meaning, hook and
+  restraint - never a literal translation of the EN one.
+- The slug stays short and descriptive, independent of the title wording.
+
+### The first lines are the hook
+
+The cold open must earn the next paragraph. In the first 1-3 lines put the
+sharpest thing you have - the moment, the number, the mistake, the surprise -
+before any context or setup. Then zoom out and explain.
+
+- Good: "I almost published my own private chats. It started with a tempting
+  idea: let my agent read how I write..."
+- Weak: "In this post I will describe how I configured an MCP server and
+  updated a skill."
+
+No preamble, no "in this post I will", no definition of the topic. The same
+hook is rewritten in PT-BR, not translated word by word.
+
 **Voice:** excited and happy, technical but passionate. You may open with a
 scene, a question, or the moment it clicked. Celebrate the win, admit the
 struggle, explain the reasoning. Brazilian Portuguese version must be idiomatic
 PT-BR (never a literal translation).
+
+### Rodrigo's style (learned from his own writing)
+
+His messages and posts share a consistent fingerprint. Write the EN post in
+this voice, and mirror it in PT-BR:
+
+- **Starts from a lived moment**, not a definition - the concrete scene first,
+  the explanation after.
+- **Candid about the struggle**: admits confusion, mistakes and dead ends
+  before the payoff.
+- **Curious about the why, not just the how**: likes the economic, historical
+  or human angle behind a tool.
+- **Sharp, fair critique**: disagrees with an argument, never with a person.
+- **Warm and generous**: celebrates others' wins, thanks people by name, asks
+  how a group is feeling.
+- **Numbers and trade-offs over adjectives**: "3x mais rápido", "11 minutos
+  contra 21", "~30-50ms" - measure, then claim.
+- **Self-deprecating humor**: laughs at his own detours.
+
+Don't caricature him: no slang in every sentence. A post keeps one or two of
+these traits per section, in a natural editorial voice.
 
 **Shape (adapt, don't pad):**
 1. **Cold open** - the moment, the problem, or the surprise.
@@ -236,7 +299,10 @@ preprocessor can mangle them in raw template text; inline code is safer.
 
 - [ ] Decided: post only, project + post, or project refresh - and said why.
 - [ ] Mined git history, README, PRs and the AI session notes for real material.
-- [ ] Post is a first-person history, not a changelog; excited, technical, honest.
+- [ ] Title tells the history ("How I ...", a scene, from X to Y), not the change ("Merging ... into ..."), and is tempting without lying.
+- [ ] First 1-3 lines hook with the sharpest moment, number or twist - no preamble.
+- [ ] Post is a first-person history, not a changelog; excited, technical, honest,
+      and in his voice (lived moment, candid struggle, warm, measured claims).
 - [ ] Project page (if any) sells the thing and links its post.
 - [ ] Every related page re-linked: older posts, projects, resume, about,
       open-source PRs, llms.txt - with reciprocal links where real.
