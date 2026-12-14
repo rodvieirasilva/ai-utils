@@ -176,6 +176,11 @@ Both the post and the project page must be densely linkable, and links must
 match the language of the page.
 
 Internal links:
+- **If you name it, link it.** Every project, post or page named in the prose
+  - including in a throwaway clause like "rewriting the TCC and Xdevolution
+  posts" - must link to its page. A bare name in the body is a bug, not a
+  style choice. Before finishing, grep the body for the names of every
+  existing post and project and confirm each occurrence has a link.
 - Related older posts (`posts-<slug>.html`) and sibling projects
   (`projects-<slug>.html` / `projects-<slug>-pt.html`).
 - The matching project page from the post, and the post from the project.
@@ -306,6 +311,7 @@ preprocessor can mangle them in raw template text; inline code is safer.
 - [ ] Project page (if any) sells the thing and links its post.
 - [ ] Every related page re-linked: older posts, projects, resume, about,
       open-source PRs, llms.txt - with reciprocal links where real.
+- [ ] Every project/post named in the prose is linked (grep the body for known names) - a bare name is a bug.
 - [ ] External links: repo, PR, release, docs.
 - [ ] Visuals: image(s) and/or Mermaid, plus a social cover.
 - [ ] Mermaid readable at 390px: short labels, horizontal scroll, proportional
