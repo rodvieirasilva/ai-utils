@@ -115,6 +115,13 @@ Technology-agnostic standards and reminders for **creating new mobile applicatio
 - [ ] Offer an in-app way to export redacted diagnostics; keep logcat/stderr clean of unexpected warnings in normal operation.
 - [ ] Enable StrictMode (disk/network on main thread, leaked closables) in debug builds and fix everything it reports.
 
+### MDC & Correlation Context
+- [ ] Attach ambient context to every log line via an MDC-style context: `session_id`, `account` (vault/identity), `screen`/route, `request_id`, `trace_id`, and an internal `user_id` - never an e-mail, phone number or message content.
+- [ ] Populate the context at navigation/app-start boundaries and clear it on logout/account switch; process death and recreation must rebuild it from saved state.
+- [ ] Include the context in crash/ANR reports and exported diagnostics so a user report can be traced to a session and screen.
+- [ ] Track product and performance metrics (cold/warm start, screen render time, ANR/crash-free rate, network error rate) with the same context, opt-in and consent-respecting.
+- [ ] Keep metric labels bounded (`screen name`, `error type`) - no raw IDs or free text.
+
 ---
 
 ## 5. Testing Strategy & Complete Test Catalog

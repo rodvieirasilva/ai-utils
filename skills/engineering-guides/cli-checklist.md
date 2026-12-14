@@ -65,6 +65,13 @@ Technology-agnostic standards and reminders for **creating new Command-Line Inte
 - [ ] Scrub secrets, tokens, and credentials from logs and error traces automatically.
 - [ ] Keep `stderr` clean during normal execution—no unexpected warnings, deprecations, or stack traces.
 
+### MDC & Correlation Context
+- [ ] Put ambient run context in one place (MDC-style) and prefix every log line with it: script/subcommand name, generated `run_id`, host, user, cwd, config file, and `--dry-run` flag.
+- [ ] In `--json` log mode, emit each field as a JSON key (one object per line) instead of baking it into a string prefix, so logs are machine-joinable.
+- [ ] Propagate the context to child processes (env vars) and outbound HTTP calls (`X-Request-Id` header) so server logs can be joined with the CLI run.
+- [ ] Keep context values internal (IDs, paths) and redact secrets before adding them.
+- [ ] Optional metrics: a `--stats` summary (durations, counts, retries) or OTLP export for long-running commands - off by default, never on `stdout`.
+
 ---
 
 ## 4. Assets, Media & Documentation

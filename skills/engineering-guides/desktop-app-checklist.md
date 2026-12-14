@@ -83,6 +83,13 @@ Technology-agnostic standards and reminders for **creating new desktop applicati
 - [ ] Provide an easy way to open or export redacted diagnostic logs (with secrets, tokens, and PII scrubbed automatically).
 - [ ] Keep console/stderr logs clean during normal operation—investigate and resolve all unexpected warnings, errors, and uncaught exceptions.
 
+### MDC & Correlation Context
+- [ ] Attach ambient context to every log line in both processes via an MDC-style context: `window_id`, `view`, `ipc_request_id`, `request_id`, `trace_id`, `account_id`/`user_id` when signed in.
+- [ ] Correlate renderer and main: the renderer sends an `ipc_request_id` (and trace id) with each call, the main process echoes it in its logs and downstream requests.
+- [ ] Clear/restore the context around each IPC handler and async task; never leak one window's context into another.
+- [ ] Include the context in crash reports and the exported diagnostics bundle.
+- [ ] Optional metrics (opt-in): startup time, IPC latency, memory, crash-free sessions - bounded labels (`view`, `operation`), never paths or content.
+
 ---
 
 ## 5. Testing Strategy & Complete Test Catalog

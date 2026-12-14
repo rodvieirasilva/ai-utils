@@ -86,6 +86,17 @@ Standards and reminders for **writing, reviewing and modernizing Bash scripts** 
 - [ ] Never log secrets, tokens, passwords, full headers or personal data. Redact before logging: `token=${TOKEN:0:4}...`.
 - [ ] Keep stderr clean on success: no stray warnings, deprecations, or `set -x` noise unless requested.
 
+### MDC & Correlation Context
+- [ ] Keep run context in variables and prefix every line through the log functions: `SCRIPT`, generated `RUN_ID` (`"$(date +%s)-$$"`), host, user, cwd, and the active subcommand/phase.
+  ```bash
+  CTX="[${SCRIPT} run=${RUN_ID} host=$(hostname -s) user=${USER}]"
+  log() { printf '%s %s\n' "$CTX" "$*" >&2; }
+  ```
+- [ ] For JSON logs (`--log-format json`), emit one object per line with `jq -cn --arg ...` so fields stay parseable instead of a string prefix.
+- [ ] Export the context to child processes (`RUN_ID=... mycommand`) and pass `X-Request-Id` on HTTP calls so server logs can be joined with the script run.
+- [ ] Include the context in error traps (`ERR`) and in the final summary.
+- [ ] Optional metrics: time the main phases and print a `--stats`/debug summary (durations, counts, retries) to stderr - never to stdout.
+
 ### Messages People Can Act On
 - [ ] Error messages say *what* failed, *where* (line/function), and *how to fix it* - not just "failed".
 - [ ] Show progress for long operations (`[2/5] installing ...`), skip spinners when not attached to a TTY.
@@ -143,6 +154,7 @@ Standards and reminders for **writing, reviewing and modernizing Bash scripts** 
 | **Matrix Tests** | bash 3.2 (macOS) / 4.x / 5.x, `dash`, Linux & macOS (Docker or CI runners) | PR / nightly |
 | **Idempotency Tests** | Running twice produces the same result, no duplicates | Every PR & CI |
 | **Dry-Run Tests** | `--dry-run` changes nothing | Every PR & CI |
+| **Log & Context Tests** | Context prefix/JSON fields on every line, redaction, `--quiet` silence | Every PR & CI |
 | **Fuzz / Property Tests** | Weird filenames, huge input, hostile env vars, malformed flags | Nightly / pre-release |
 | **ShellCheck-In-CI Gate** | Zero warnings with a pinned version | Every commit & CI |
 | **Security Tests** | No secrets in process list/logs, safe temp files, no `eval` of input, Gitleaks | Every commit & CI |

@@ -68,6 +68,13 @@ Technology-agnostic standards and reminders for **creating new Terminal User Int
 - [ ] Route all diagnostics through a centralized logger writing to a **log file** (e.g., `--log-file` or default cache/log path) with configurable **log levels** (`silent`, `error`, `warn`, `info`, `debug`, `trace`) via `--log-level` / `LOG_LEVEL`. In `debug` mode, include useful diagnostics where applicable (e.g., key events, render timings, API calls, or DB query plans/`EXPLAIN`).
 - [ ] Scrub secrets, tokens, and PII from logs automatically, and ensure zero unexpected warnings, panics, or `stderr` leaks during normal runs.
 
+### MDC & Correlation Context
+- [ ] Attach ambient session context to every log line via an MDC-style context: `session_id`, `screen`/`view`, focused `widget`, `request_id`, `trace_id`, and `user_id`/`account_id` when the app talks to a backend.
+- [ ] Set and restore the context around each event/tick handler, and snapshot it into async tasks so background work stays attributable.
+- [ ] Include the context in panic hooks and crash reports, not just in log lines.
+- [ ] Expose a debug overlay (`debug` mode) with the same fields plus render time, queue depth and memory - it is the TUI's version of a metrics dashboard.
+- [ ] Keep the context redacted (no message content, tokens or paths with personal data).
+
 ---
 
 ## 4. Assets, Media & Discoverability

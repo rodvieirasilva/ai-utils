@@ -85,6 +85,14 @@ Technology-agnostic standards and reminders for **creating new frontend projects
 - [ ] Include structured context (module/feature name, action, correlation/request ID) and never log secrets, tokens, or PII.
 - [ ] Keep the browser console clean during normal operation—investigate and resolve all unexpected warnings, errors, deprecations, and uncaught exceptions.
 
+### Correlation Context (MDC) & Metrics
+- [ ] Keep an ambient context in one module (MDC-style) - `request_id`/`trace_id` read from response headers (`X-Request-Id`, `traceparent`), `route`, `action`, anonymous `session_id`, and an internal `user_id` - and attach it to every log, error report and analytics event.
+- [ ] Inject the context into `fetch`/HTTP wrappers automatically (outgoing `X-Request-Id`), and include it in error boundary reports so a client error can be joined with server logs.
+- [ ] Never put e-mail, name, token or message content in the context; use internal IDs and redact payloads.
+- [ ] Collect **Web Vitals** (LCP, INP, CLS, TTFB) with the same context, sample in production, and respect user opt-out / consent.
+- [ ] Track product metrics (route views, errors by route, API latency percentiles) with bounded, low-cardinality labels - no raw IDs or URLs with query strings.
+- [ ] Forward frontend errors and metrics to one backend/telemetry endpoint that stores them with the correlation ID, so a support ticket can be traced end to end.
+
 ---
 
 ## 3. Assets, Branding & Media

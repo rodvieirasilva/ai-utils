@@ -76,12 +76,23 @@ Technology-agnostic standards and reminders for **creating new backend services/
 - [ ] Scrub secrets, tokens, passwords, and PII from logs automatically.
 - [ ] Keep runtime logs clean of unexpected warnings, deprecations, and unhandled promise/exception errors.
 
+### MDC & Ambient Request Context
+- [ ] Attach ambient context to every log line through an **MDC** (mapped diagnostic context / logger context): `request_id`, `trace_id`, `span_id`, `method`, normalized `route`, `status`, `duration_ms`, `user_id`, `account_id`/`tenant_id`, and `job_id` for workers.
+- [ ] Set the MDC at the boundary (middleware/interceptor/handler wrapper) and clear/restore it in `finally`; pooled threads and reused tasks must never inherit a previous request's context.
+- [ ] Propagate the context explicitly across async tasks, thread pools, queues and outbound calls (context snapshot, `traceparent` header, message headers) so a background job's logs still point back to the request that caused it.
+- [ ] Emit one access log line per request with the same fields as the MDC plus status and latency, and make error logs carry the same ids + the exception.
+- [ ] Use internal opaque IDs only - never CPF, e-mail, phone, tokens or raw payloads in the MDC; redact before injecting.
+- [ ] Keep MDC keys stable and documented (a shared constant list, not ad-hoc strings per module).
+- [ ] Expose an MDC switch/level (`MDC_FIELDS`, config) so operators can turn noisy fields off in production.
+
 ### Metrics & Tracing
 - [ ] Expose standard metrics via a `/metrics` endpoint (Prometheus / OpenMetrics format, restricted to internal networks or auth-gated in production) and/or OpenTelemetry (OTLP) export.
 - [ ] Instrument **RED** metrics (request rate, error rate by status/code, latency histograms `p50`/`p95`/`p99` per route) and **USE** resource metrics (CPU, memory/heap, runtime/event-loop saturation, DB connection pool usage, queue depth).
 - [ ] Track key domain and dependency metrics (cache hit/miss rate, outbound API latency/errors, background job throughput & failures).
+- [ ] Add per-account/tenant/per-user metrics only with a **bounded** label set (or aggregate + exemplars), and link logs to metrics with exemplars carrying the `trace_id`.
 - [ ] Keep metric labels **low-cardinality** (use normalized route templates like `/users/:id`, never raw IDs, tokens, or PII).
 - [ ] Propagate distributed traces (e.g., OpenTelemetry / W3C `traceparent`) across HTTP, RPC, database, and queue boundaries.
+- [ ] Alert on symptoms from these metrics (error rate, p99 latency, saturation), not on every log line.
 
 ---
 
@@ -104,6 +115,7 @@ Technology-agnostic standards and reminders for **creating new backend services/
 | **End-to-End (E2E) & Request-File API Tests** | Full business flows & committed `.http`/Hurl/Bruno request collections across endpoints, auth, and persistence | PR / pre-release |
 | **Migration & Rollback Tests** | Up/down database migrations apply cleanly on empty and populated schemas | PR / pre-release |
 | **Concurrency & Race Tests** | Parallel writes, idempotency, locking, race detector checks | PR / nightly |
+| **Log & Context Tests** | MDC fields present on every line, no cross-request leakage, redaction, log-to-metric exemplars | Every PR & CI |
 | **Load, Stress, CPU & Memory Tests** | Throughput, latency SLOs, CPU hotspots, memory usage/leaks, unbounded caches, connection pool exhaustion | Pre-release / scheduled |
 | **Chaos / Fault-Injection Tests** | Behavior under timeouts, dependency outages, partial failures | Pre-release / staging |
 | **Security (SAST, DAST, Audit, Secrets)** | AuthZ bypasses, injection flaws, dependency CVEs, Gitleaks | Every commit & CI |
