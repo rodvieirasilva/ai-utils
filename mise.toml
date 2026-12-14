@@ -1,5 +1,6 @@
 [tools]
 gitleaks = "latest"
+shellcheck = "0.12.0"
 
 [tasks.lint]
 description = "Validate shell scripts, JSON files, and repo structure"
