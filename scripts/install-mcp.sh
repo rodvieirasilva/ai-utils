@@ -9,6 +9,10 @@
 #   telegram    ${TELEGRAM_MCP_URL:-http://telegram.home.arpa/mcp}      token: TELEGRAM_MCP_HTTP_TOKEN
 #   mymessages  ${MYMESSAGES_MCP_URL:-http://mymessages.home.arpa/v1/mcp} token: MYMESSAGES_MCP_TOKEN
 #               (optional, only if the mymessages server is configured with auth)
+#   dagu        ${DAGU_MCP_URL:-http://dagu.home.arpa/mcp}              token: DAGU_MCP_TOKEN (optional)
+#   process-motog8       ${PC_MOTOG8_MCP_URL:-http://process.home.arpa/sse}
+#   process-ryzen        ${PC_RYZEN_MCP_URL:-http://process.nas.home.arpa/sse}
+#   process-dragonboard  ${PC_DRAGONBOARD_MCP_URL:-http://process.dragonboard.home.arpa/sse}
 #
 # URLs and tokens come from the environment (your shell loads ~/.credentials);
 # ~/dev/setup-motg8power/.env and ~/.credentials are read once as a fallback
@@ -18,7 +22,7 @@
 
 set -euo pipefail
 
-ENV_FILE="$HOME/dev/setup-motg8power/.env"
+ENV_FILE="$HOME/dev/setup-motog8power/.env"
 CREDENTIALS_FILE="$HOME/.credentials"
 
 log() { printf '==> %s\n' "$*"; }
@@ -29,7 +33,7 @@ warn() { printf 'WARN: %s\n' "$*" >&2; }
 # - once - and the values already set in the environment always win.
 load_env_files() {
 	local file
-	local tg="${TELEGRAM_MCP_HTTP_TOKEN:-}" mm="${MYMESSAGES_MCP_TOKEN:-}"
+	local tg="${TELEGRAM_MCP_HTTP_TOKEN:-}" mm="${MYMESSAGES_MCP_TOKEN:-}" dg="${DAGU_MCP_TOKEN:-}"
 	for file in "$ENV_FILE" "$CREDENTIALS_FILE"; do
 		[[ -f "$file" ]] || continue
 		set -a
@@ -39,6 +43,7 @@ load_env_files() {
 	done
 	[[ -n "$tg" ]] && TELEGRAM_MCP_HTTP_TOKEN="$tg"
 	[[ -n "$mm" ]] && MYMESSAGES_MCP_TOKEN="$mm"
+	[[ -n "$dg" ]] && DAGU_MCP_TOKEN="$dg"
 	return 0
 }
 
@@ -70,8 +75,29 @@ install() {
 	fi
 }
 
+# remove <name> — clean up renamed/retired MCP entries
+remove_mcp() {
+	local name="$1"
+	local oc_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.json"
+	if [[ -f "$oc_cfg" ]] && command -v python3 >/dev/null 2>&1; then
+		python3 -c '
+import json, sys
+p, k = sys.argv[1], sys.argv[2]
+d = json.load(open(p))
+if k in d.get("mcp", {}):
+    del d["mcp"][k]
+    with open(p, "w") as f:
+        json.dump(d, f, indent=2)
+    print(f"==> opencode: removed legacy MCP \x27{k}\x27")
+' "$oc_cfg" "$name"
+	fi
+	if command -v agy >/dev/null 2>&1; then
+		agy mcp remove "$name" >/dev/null 2>&1 || true
+	fi
+}
+
 # --- telegram ---------------------------------------------------------------
-if [[ -z "${TELEGRAM_MCP_HTTP_TOKEN:-}" || -z "${MYMESSAGES_MCP_TOKEN:-}" ]]; then
+if [[ -z "${TELEGRAM_MCP_HTTP_TOKEN:-}" || -z "${MYMESSAGES_MCP_TOKEN:-}" || -z "${DAGU_MCP_TOKEN:-}" ]]; then
 	load_env_files
 fi
 TELEGRAM_TOKEN="${TELEGRAM_MCP_HTTP_TOKEN:-}"
@@ -85,5 +111,16 @@ fi
 # Read-only vault MCP at http://mymessages.home.arpa/v1/mcp (no auth by default).
 MYMESSAGES_TOKEN="${MYMESSAGES_MCP_TOKEN:-}"
 install mymessages "${MYMESSAGES_MCP_URL:-http://mymessages.home.arpa/v1/mcp}" "$MYMESSAGES_TOKEN"
+
+# --- dagu -------------------------------------------------------------------
+# Dagu job scheduler MCP at http://dagu.home.arpa/mcp (alias: jobs.home.arpa).
+DAGU_TOKEN="${DAGU_MCP_TOKEN:-}"
+install dagu "${DAGU_MCP_URL:-http://dagu.home.arpa/mcp}" "$DAGU_TOKEN"
+
+# --- process-compose (motog8, ryzen, dragonboard) ---------------------------
+remove_mcp process-compose
+install process-motog8 "${PC_MOTOG8_MCP_URL:-http://process.home.arpa/sse}" ""
+install process-ryzen "${PC_RYZEN_MCP_URL:-http://process.nas.home.arpa/sse}" ""
+install process-dragonboard "${PC_DRAGONBOARD_MCP_URL:-http://process.dragonboard.home.arpa/sse}" ""
 
 log "done - MCP servers added or replaced, other servers kept"
