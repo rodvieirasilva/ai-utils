@@ -10,9 +10,9 @@
 #   mymessages  ${MYMESSAGES_MCP_URL:-http://mymessages.home.arpa/v1/mcp} token: MYMESSAGES_MCP_TOKEN
 #               (optional, only if the mymessages server is configured with auth)
 #   dagu        ${DAGU_MCP_URL:-http://dagu.home.arpa/mcp}              token: DAGU_MCP_TOKEN (optional)
-#   process-motog8       ${PC_MOTOG8_MCP_URL:-http://process.home.arpa/sse}
-#   process-ryzen        ${PC_RYZEN_MCP_URL:-http://process.nas.home.arpa/sse}
-#   process-dragonboard  ${PC_DRAGONBOARD_MCP_URL:-http://process.dragonboard.home.arpa/sse}
+#   process-compose-webui ${PC_WEBUI_MCP_URL:-http://processes.home.arpa/mcp}
+#               token: PC_WEBUI_MCP_TOKEN (optional) - aggregates every
+#               process-compose host; the old per-host MCPs are removed.
 #
 # URLs and tokens come from the environment (your shell loads ~/.credentials);
 # ~/dev/setup-motg8power/.env and ~/.credentials are read once as a fallback
@@ -117,10 +117,13 @@ install mymessages "${MYMESSAGES_MCP_URL:-http://mymessages.home.arpa/v1/mcp}" "
 DAGU_TOKEN="${DAGU_MCP_TOKEN:-}"
 install dagu "${DAGU_MCP_URL:-http://dagu.home.arpa/mcp}" "$DAGU_TOKEN"
 
-# --- process-compose (motog8, ryzen, dragonboard) ---------------------------
+# --- process-compose (aggregated by the webui MCP) --------------------------
+# The webui MCP fans out to every configured instance, so the per-host SSE
+# servers (and the old single process-compose entry) are retired.
 remove_mcp process-compose
-install process-motog8 "${PC_MOTOG8_MCP_URL:-http://process.home.arpa/sse}" ""
-install process-ryzen "${PC_RYZEN_MCP_URL:-http://process.nas.home.arpa/sse}" ""
-install process-dragonboard "${PC_DRAGONBOARD_MCP_URL:-http://process.dragonboard.home.arpa/sse}" ""
+remove_mcp process-motog8
+remove_mcp process-ryzen
+remove_mcp process-dragonboard
+install process-compose-webui "${PC_WEBUI_MCP_URL:-http://processes.home.arpa/mcp}" "${PC_WEBUI_MCP_TOKEN:-}"
 
 log "done - MCP servers added or replaced, other servers kept"
