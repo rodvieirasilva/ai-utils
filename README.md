@@ -22,7 +22,9 @@ Portable `SKILL.md` packages for coding agents:
   - [Mobile App Checklist](skills/engineering-guides/mobile-app-checklist.md)
   - [Build & Disk Hygiene Guide](skills/engineering-guides/build-hygiene.md)
 - [blog-writer](skills/blog-writer/SKILL.md) - write posts and project pages for the rodvieirasilva.github.io blog (history-teller posts, seller-style project pages, cross-linking, visuals, EN + PT-BR)
-- [Telegram MCP](skills/telegram-mcp/SKILL.md) - set up a Telegram MCP server and connect it to OpenCode and Antigravity- [waxum](skills/waxum/SKILL.md) - use the waxum WhatsApp API gateway (sessions, messages, webhooks)
+- [Telegram MCP](skills/telegram-mcp/SKILL.md) - set up a Telegram MCP server and connect it to OpenCode and Antigravity
+- [waxum](skills/waxum/SKILL.md) - use the waxum WhatsApp API gateway (sessions, messages, webhooks)
+- [motog8power](skills/motog8power/SKILL.md) - operate and debug the Moto G8 Power homelab phone: `.local.arpa` + Tailscale Caddy routes, process-compose dependencies/readiness, PicoClaw/Waxum bridge, and SSH offload to Asus
 
 Install every skill into the local agent tools with `./scripts/install-skills.sh`.
 
