@@ -95,7 +95,7 @@ Standards and reminders for **writing, reviewing and modernizing Bash scripts** 
 - [ ] For JSON logs (`--log-format json`), emit one object per line with `jq -cn --arg ...` so fields stay parseable instead of a string prefix.
 - [ ] Export the context to child processes (`RUN_ID=... mycommand`) and pass `X-Request-Id` on HTTP calls so server logs can be joined with the script run.
 - [ ] Include the context in error traps (`ERR`) and in the final summary.
-- [ ] Optional metrics: time the main phases and print a `--stats`/debug summary (durations, counts, retries) to stderr - never to stdout.
+- [ ] Optional metrics: time the main phases and print a `--stats`/debug summary (durations, counts, retries) to stderr - never to stdout. For scheduled cron/Dagu jobs, optionally emit an atomic `statlite-metrics/v1` JSON snapshot (cumulative run count, failures in `responses_5xx_total`, cumulative duration, `status: UP|DOWN`) on success/failure hooks so pull-based monitors like StatLite can track job health.
 
 ### Messages People Can Act On
 - [ ] Error messages say *what* failed, *where* (line/function), and *how to fix it* - not just "failed".

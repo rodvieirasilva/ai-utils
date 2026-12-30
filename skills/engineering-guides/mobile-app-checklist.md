@@ -79,6 +79,15 @@ Technology-agnostic standards and reminders for **creating new mobile applicatio
 - [ ] Integrate with the share sheet, system pickers, shortcuts, widgets, and quick-settings tiles only where they add real value.
 - [ ] Handle IME (keyboard) insets, correct `inputType`/keyboard types, autofill, and password managers.
 
+### App Functions & Agent Integrations
+- [ ] Treat app functions as a public API: expose a small, intentional set of actions through the platform mechanism (Android `AppFunctionService`, iOS App Intents, or the cross-platform equivalent) instead of letting an agent drive your UI.
+- [ ] Keep function IDs, schemas, and descriptions stable and versioned; document each function's inputs, outputs, side effects, and required permissions in one place.
+- [ ] Declare the service with `android:permission="android.permission.BIND_APP_FUNCTION_SERVICE"`, `android:exported="true"`, and the `android.app.appfunctions.AppFunctionService` intent filter, and point it at a minimal metadata XML asset; review every added function like a new external endpoint. Start with a single service - before Android 17 only one enabled `AppFunctionService` per app is supported.
+- [ ] Declare it once and ship it in every variant: on older phones the manifest entry and metadata XML are ignored, and the service is never bound or instantiated, so it cannot crash and does not need to be removed by build flavor, manifest overlay, or runtime code. Keep the app fully usable without app functions, and guard only direct references to platform classes with SDK checks.
+- [ ] Control exposure at runtime with the platform state (`setAppFunctionEnabled`, and `enabledByDefault` in the metadata where available) instead of deleting code or the component; a disabled function is not discoverable and cannot be executed.
+- [ ] Run handlers in the domain layer with the same authentication, permission, and validation checks as the UI; treat arguments as untrusted, confirm destructive actions, respect cancellation, and return structured errors instead of crashing.
+- [ ] Test on a supported device/emulator: discovery, execution, disabled state, cancellation, permission denial, malformed arguments, and process death - plus plain-JVM tests for the handler logic.
+
 ### Localization (i18n / l10n)
 - [ ] Externalize all strings, use plurals and formatted resources, support RTL layouts and per-app language selection (Android 13+).
 - [ ] Format dates, times, numbers, and currencies with locale-aware APIs; never concatenate translated sentences.

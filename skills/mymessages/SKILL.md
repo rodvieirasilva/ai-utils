@@ -75,14 +75,14 @@ mymessages stats
 
 ## Method 2: Querying via HTTP API (`/v1/*`)
 
-When querying over HTTP (default port `8765`, configurable in `mymessages.toml`), `mymessages` supports the safe HTTP **`QUERY`** method (IETF standard) and **`POST`** with an Elasticsearch-compatible JSON body, or standard **`GET`** with query parameters:
+When querying over HTTP - the homelab instance lives at `http://mymessages.home.arpa` (a local dev run defaults to `http://localhost:8765`, port configurable in `mymessages.toml`), `mymessages` supports the safe HTTP **`QUERY`** method (IETF standard) and **`POST`** with an Elasticsearch-compatible JSON body, or standard **`GET`** with query parameters:
 
 ### 1. HTTP `QUERY` Method (Elasticsearch JSON Query DSL)
 Send complex boolean, range, type, and arbitrary metadata filters in the request body:
 
 ```bash
 # Complex Boolean + Filter + Range Query
-curl -X QUERY "http://localhost:8765/v1/search" \
+curl -X QUERY "http://mymessages.home.arpa/v1/search" \
   -H "Content-Type: application/json" \
   -d '{
     "query": {
@@ -132,10 +132,10 @@ Query parameters (all optional; `[search]` in `mymessages.toml` sets UI/default 
 
 ```bash
 # Lucene query string via GET
-curl -s "http://localhost:8765/v1/search?query=contract+from:Alice+type:document" | jq .
+curl -s "http://mymessages.home.arpa/v1/search?query=contract+from:Alice+type:document" | jq .
 
 # Hybrid RAG search with per-request top-K, multi-chat filter, and inline ±2 message context
-curl -s "http://localhost:8765/v1/search?query=budget&mode=hybrid&chat_ids=c1,c2&vector_top_k=20&hybrid_weight=0.6&context_messages=2" | jq .
+curl -s "http://mymessages.home.arpa/v1/search?query=budget&mode=hybrid&chat_ids=c1,c2&vector_top_k=20&hybrid_weight=0.6&context_messages=2" | jq .
 ```
 
 **Response Format**:
@@ -167,10 +167,10 @@ curl -s "http://localhost:8765/v1/search?query=budget&mode=hybrid&chat_ids=c1,c2
 ### 2. List Conversations (`GET /v1/chats`)
 ```bash
 # List all indexed conversations
-curl -s "http://localhost:8765/v1/chats" | jq .
+curl -s "http://mymessages.home.arpa/v1/chats" | jq .
 
 # Filter conversations by source
-curl -s "http://localhost:8765/v1/chats?source=whatsapp" | jq .
+curl -s "http://mymessages.home.arpa/v1/chats?source=whatsapp" | jq .
 ```
 **Response Format**:
 ```json
@@ -191,32 +191,32 @@ curl -s "http://localhost:8765/v1/chats?source=whatsapp" | jq .
 ### 3. Retrieve Conversation Timeline (`GET /v1/chats/{id}/messages`)
 ```bash
 # Retrieve recent 30 messages in a chat
-curl -s "http://localhost:8765/v1/chats/conv_123/messages?limit=30" | jq .
+curl -s "http://mymessages.home.arpa/v1/chats/conv_123/messages?limit=30" | jq .
 
 # Backward pagination using before timestamp cursor
-curl -s "http://localhost:8765/v1/chats/conv_123/messages?limit=30&before=1710000000" | jq .
+curl -s "http://mymessages.home.arpa/v1/chats/conv_123/messages?limit=30&before=1710000000" | jq .
 ```
 
 ### 4. Fetch Stored Attachment (`GET /v1/attachments/{id}`)
 ```bash
 # Download/stream stored attachment binary
-curl -s "http://localhost:8765/v1/attachments/att_456" -o contract.pdf
+curl -s "http://mymessages.home.arpa/v1/attachments/att_456" -o contract.pdf
 ```
 
 ### 5. Vault Stats & Live Ingestion Progress (`GET /v1/stats`)
 ```bash
-curl -s "http://localhost:8765/v1/stats" | jq .
+curl -s "http://mymessages.home.arpa/v1/stats" | jq .
 ```
 
 ### 6. Indexed & Facetable Fields (`GET /v1/fields`)
 Returns all searchable/facetable fields, Lucene keys, and whether wildcard (`*` / `%`) matching is supported:
 ```bash
-curl -s "http://localhost:8765/v1/fields" | jq .
+curl -s "http://mymessages.home.arpa/v1/fields" | jq .
 ```
 
 ### 7. API Documentation
-- **OpenAPI 3.1 Spec**: `http://localhost:8765/api-docs/openapi.json`
-- **Swagger UI**: `http://localhost:8765/swagger-ui/`
+- **OpenAPI 3.1 Spec**: `http://mymessages.home.arpa/api-docs/openapi.json`
+- **Swagger UI**: `http://mymessages.home.arpa/swagger-ui/`
 
 ---
 
@@ -277,5 +277,5 @@ When `[search.vector]` is enabled in `mymessages.toml`, callers can control both
 ### 2D PCA Embedding Projection (`GET /v1/embeddings/projection` & MCP `get_embeddings_projection`)
 ```bash
 # Project up to 500 message embeddings into 2D (x, y) coordinates via PCA (supports optional account/group filter)
-curl "http://localhost:8765/v1/embeddings/projection?source=whatsapp&account=default&limit=500"
+curl "http://mymessages.home.arpa/v1/embeddings/projection?source=whatsapp&account=default&limit=500"
 ```

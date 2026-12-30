@@ -37,8 +37,11 @@ Rules:
 
 A post is only as good as its material. Mine, in this order:
 1. `git log --oneline`, old commits, and the first commit of the repo (for
-   "back in time" posts, read the oldest code, not just the final one).
+   "back in time" posts, read the oldest code, not just the final one). Keep
+   the SHA of every commit that marks a turning point as you read - you will
+   cite them later (section 5).
 2. `README.md`, `AGENTS.md`, `RELEASE.md`, issues and merged PRs of the project.
+   Note the PR number/URL of each change you plan to describe.
 3. The session notes or AI conversation that produced the work - what was
    tried, what failed, what the AI suggested, what was rejected and why.
 4. The user's own words: ask for the moments that stuck ("what surprised you?",
@@ -146,7 +149,8 @@ these traits per section, in a natural editorial voice.
 2. **Where this came from** - the older post/project it continues (link it).
 3. **The problem** - why it mattered.
 4. **The attempts** - the heart of the post: what was tried, what broke, what
-   the AI session suggested, what was rejected, how it was found.
+   the AI session suggested, what was rejected, how it was found. Tie each
+   attempt to its commit or PR when it exists.
 5. **The technical deep dive** - one or more sections with code, diagrams,
    prints, numbers and trade-offs.
 6. **What I learned** - the lessons that generalize.
@@ -196,6 +200,29 @@ Internal links:
 
 External links: the repo, the PR/issue, release tags, official docs, the tool
 or library used, and the people/institutions involved. Prefer stable URLs.
+
+### Cite the evidence: commits, PRs and releases
+
+The repos change a lot, so a claim like "the parser got 10x faster" or "this
+was the first version" is only traceable if the post points at the exact
+commit. Cite commits whenever the post describes a concrete change:
+
+- Name the short SHA inline as code and link it: [`a1b2c3d`](https://github.com/<owner>/<repo>/commit/<full-sha>)
+  - never dump the full 40-char hash in the prose.
+- Prefer the **PR** as the main link when the change went through review (it
+  keeps the discussion and is stable across rebases), and add the commit link
+  for the exact diff when it matters.
+- Link the **release tag** when you mention a version ("merged in v3.5.17"),
+  and the **first commit** in "back in time" posts.
+- One or two anchors per turning point is enough - do not cite every commit,
+  only the ones that back a claim or mark a before/after.
+- Verify each link resolves before finishing: commits disappear after a
+  force-push or history rewrite. If it is gone, link the PR or tag instead,
+  or cite `a1b2c3d` + the date without a URL.
+- For a repo with no public remote, quote the short SHA and date without a
+  URL, and say it is local.
+- Same rule for the project page: its `repo_url` plus the PR/commit of the
+  key feature when the page mentions one.
 
 Slug cheat sheet: posts are `posts-<slug>.html`, projects are
 `projects-<slug>.html` (`-pt` for the Portuguese project page). The build runs
@@ -313,6 +340,8 @@ preprocessor can mangle them in raw template text; inline code is safer.
       open-source PRs, llms.txt - with reciprocal links where real.
 - [ ] Every project/post named in the prose is linked (grep the body for known names) - a bare name is a bug.
 - [ ] External links: repo, PR, release, docs.
+- [ ] Every described change is anchored: short SHA linked to its commit,
+      and/or the PR and release tag; links verified (nothing force-pushed away).
 - [ ] Visuals: image(s) and/or Mermaid, plus a social cover.
 - [ ] Mermaid readable at 390px: short labels, horizontal scroll, proportional
       height (not a giant clipped SVG).

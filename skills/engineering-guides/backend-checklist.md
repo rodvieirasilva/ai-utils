@@ -87,6 +87,7 @@ Technology-agnostic standards and reminders for **creating new backend services/
 
 ### Metrics & Tracing
 - [ ] Expose standard metrics via a `/metrics` endpoint (Prometheus / OpenMetrics format, restricted to internal networks or auth-gated in production) and/or OpenTelemetry (OTLP) export.
+- [ ] For small / homelab services monitored by StatLite, also expose a lightweight, zero-dependency `GET /statlite/metrics` (`statlite-metrics/v1`) JSON endpoint (private/internal only, excluded from its own request counters and rate limits) reporting `status`, optional `database_status`, `started_at`, monotonic HTTP `requests_total`/`responses_404_total`/`responses_4xx_total`/`responses_5xx_total`/`request_duration_seconds_total`, process CPU/memory, and optional host CPU/RAM/disk.
 - [ ] Instrument **RED** metrics (request rate, error rate by status/code, latency histograms `p50`/`p95`/`p99` per route) and **USE** resource metrics (CPU, memory/heap, runtime/event-loop saturation, DB connection pool usage, queue depth).
 - [ ] Track key domain and dependency metrics (cache hit/miss rate, outbound API latency/errors, background job throughput & failures).
 - [ ] Add per-account/tenant/per-user metrics only with a **bounded** label set (or aggregate + exemplars), and link logs to metrics with exemplars carrying the `trace_id`.
