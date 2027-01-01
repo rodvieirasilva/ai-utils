@@ -12,7 +12,7 @@ Technology-agnostic standards for making a service **explainable after the fact*
 
 ## 1. Signal Design & Naming
 
-- [ ] Give every service a stable `service.name`, a `deployment.environment.name` (`prod`, `stg`, `dev` - `homelab` for the homelab projects), `service.version` (SemVer), `vcs.revision` (git SHA) and a build/release timestamp (UTC), attached to every signal. In the homelab the environment is always `homelab`.
+- [ ] Give every service a stable `service.name`, a `deployment.environment.name` (`prd`, `stg`, `dev` - three letters each; `homelab` for the homelab projects), `service.version` (SemVer), `vcs.revision` (git SHA) and a build/release timestamp (UTC), attached to every signal. In the homelab the environment is always `homelab`.
 - [ ] Use OpenTelemetry semantic conventions as the canonical attribute names (`service.name`, `deployment.environment.name`, `service.version`, `host.name`, `http.request.method`, `http.response.status_code`, `url.path`, `db.system.name`) and map any legacy alias (`service`, `env`, `level`) to them in one place.
 - [ ] Use one field vocabulary across logs, metrics and traces instead of per-signal synonyms; request-scoped fields live in the MDC (§3).
 - [ ] Timestamps in UTC (ISO-8601 or epoch), never local time, and keep clocks synced (NTP) across hosts - skew silently breaks log/trace correlation. OpenObserve stores `_timestamp` in microseconds and accepts `_timestamp`/`@timestamp` as microseconds or RFC 3339.
