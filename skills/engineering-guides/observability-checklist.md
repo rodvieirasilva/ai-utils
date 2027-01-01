@@ -5,7 +5,7 @@ Technology-agnostic standards for making a service **explainable after the fact*
 > **How to use this guide**
 > - **New project:** decide the three signals (and RUM for web/mobile) before the first deploy, so instrumentation is part of the scaffold, not a retrofit.
 > - **Existing project:** audit signal by signal. For every unchecked item choose: fix now, open an issue, or accept the risk with a one-line reason.
-> - Pair it with `backend-checklist.md` (services), `frontend-checklist.md` (web), `mobile-app-checklist.md` (apps) and `bash-checklist.md` (scheduled jobs).
+> - Pair it with `backend-checklist.md` (services), `frontend-checklist.md` (web), `cli-checklist.md` (CLIs), `tui-checklist.md` (TUIs), `mobile-app-checklist.md` (apps), `desktop-app-checklist.md` (desktop) and `bash-checklist.md` (scheduled jobs).
 
 ---
 
@@ -17,7 +17,20 @@ Technology-agnostic standards for making a service **explainable after the fact*
 - [ ] Timestamps in UTC (ISO-8601 or epoch), never local time.
 - [ ] Keep identifiers out of metric labels - ids belong in logs and traces (high cardinality explodes metrics).
 
-## 2. Structured Logs
+## 2. Where the Signals Live by App Shape
+
+| Shape | Primary evidence |
+| :--- | :--- |
+| Backend / API | request logs (`request_id`, `trace_id`) + RED metrics at `/metrics` + traces + `/healthz` `/readyz` |
+| CLI (one-shot) | exit code + structured `stderr` logs + optional `--stats` summary; OTLP only for long-running commands |
+| TUI | log file only (never the screen) + debug overlay (render time, queue depth); backend calls carry `request_id`/`trace_id` |
+| Scheduled job / script | one structured summary line per run + counters emitted to the job dashboard |
+| Web frontend | RUM (errors, web vitals, user interactions) + `traceparent` to the backend |
+| Mobile app | mobile RUM / crash reports + the same backend correlation |
+
+- [ ] Pick the row that matches the artifact and make sure its "primary evidence" exists before adding anything else.
+
+## 3. Structured Logs
 
 - [ ] Log one JSON object per event per line; never unstructured `printf` in new code.
 - [ ] Every line has at least: `timestamp`, `level`, `service`, `env`, `message`, and - for request-scoped work - `request_id` and `trace_id`.
@@ -28,8 +41,9 @@ Technology-agnostic standards for making a service **explainable after the fact*
 - [ ] Use levels honestly: `error` = someone must act, `warn` = degraded but handled, `info` = lifecycle, `debug` = off in production.
 - [ ] Bound the file: rotation and retention, or a log shipper that owns it - an unbounded log file is a disk incident waiting to happen.
 - [ ] Write a partial line only when you mean it: disable force-flush/short read timeouts that can cut a line in half.
+- [ ] CLIs and TUIs: logs go to `stderr` or a log file - never into the data stream on `stdout`, and never onto a TUI screen (see `cli-checklist.md` and `tui-checklist.md`).
 
-## 3. Traces
+## 4. Traces
 
 - [ ] Instrument with OTLP and one server span per request; child spans for outbound HTTP, database, queue and MCP calls.
 - [ ] Propagate W3C `traceparent` from the edge (reverse proxy, load balancer) through every hop, including background jobs and message queues.
@@ -37,7 +51,7 @@ Technology-agnostic standards for making a service **explainable after the fact*
 - [ ] Correlate logs and traces by `trace_id`/`span_id` in both directions (log → trace, trace → logs).
 - [ ] Choose sampling deliberately (head sampling per service, or tail sampling in the collector) and document it.
 
-## 4. Metrics
+## 5. Metrics
 
 - [ ] Expose Prometheus text at `/metrics` (counters, gauges, histograms with meaningful buckets), or `statlite-metrics/v1` JSON for very small apps - see the StatLite note in `backend-checklist.md`.
 - [ ] Instrument the RED signals per route: requests, errors, duration (histogram), plus in-flight requests.
@@ -46,8 +60,10 @@ Technology-agnostic standards for making a service **explainable after the fact*
 - [ ] Keep label sets bounded and documented; never label a metric with user ids, request ids, file paths or raw URLs.
 - [ ] Metric names are an API: stable, prefixed by service (`myservice_http_requests_total`), documented in the README.
 - [ ] Expose a `/healthz` (liveness) and `/readyz` (readiness) - uptime checks and process supervisors depend on them.
+- [ ] For short-lived commands do not fake a `/metrics` endpoint: the exit code is the metric, and an optional `--stats` summary or OTLP export covers durations, counts and retries.
+- [ ] For TUIs, treat the debug overlay (render time, queue depth, memory) as the metrics dashboard and log the same fields to the log file.
 
-## 5. Frontend RUM & Product Analytics (OpenObserve RUM)
+## 6. Frontend RUM & Product Analytics (OpenObserve RUM)
 
 For web frontends, use OpenObserve's own RUM instead of bolting on a separate analytics product.
 
@@ -63,7 +79,7 @@ For web frontends, use OpenObserve's own RUM instead of bolting on a separate an
 - [ ] Watch Core Web Vitals (LCP, FID/INP, CLS) from the RUM dashboard; treat them as regression signals, not vanity numbers.
 - [ ] For Android/iOS/React Native apps, use the mobile RUM SDKs instead of the browser one (see the OpenObserve RUM docs).
 
-## 6. Error Traceability & Alerting
+## 7. Error Traceability & Alerting
 
 - [ ] Every error is traceable: which service/route, what failed, for which request (`request_id`, `trace_id`), affecting how many users.
 - [ ] Group identical errors (type + top stack frame + route) so one issue is one row, not 500 events.
@@ -72,7 +88,7 @@ For web frontends, use OpenObserve's own RUM instead of bolting on a separate an
 - [ ] Route alerts to a channel a human reads (the homelab WhatsApp gateway, e-mail) and test both firing and recovery.
 - [ ] Dashboards link error → trace → log for the same request; if a person has to copy an id between three screens, automate one of the steps.
 
-## 7. OpenObserve Integration (ready wiring)
+## 8. OpenObserve Integration (ready wiring)
 
 - [ ] Send OTLP over HTTP to the collector relay (e.g. `http://127.0.0.1:4318/v1/logs`, `/v1/metrics`, `/v1/traces`) or directly to `POST /api/{org}/v1/logs|v1/metrics|v1/traces`.
 - [ ] Send Prometheus metrics by remote write to `POST /api/{org}/prometheus/api/v1/write` (vmagent or any remote-write client).
@@ -84,7 +100,7 @@ For web frontends, use OpenObserve's own RUM instead of bolting on a separate an
 - [ ] Self-monitor the observability stack (health, disk, memory) and never ingest its own logs back into itself - a feedback loop eats the disk.
 - [ ] Set per-stream retention and a memory budget for the backend; a homelab node is not a cloud data lake.
 
-## 8. Privacy, Retention & Cost
+## 9. Privacy, Retention & Cost
 
 - [ ] Classify what you collect: operational telemetry vs. user behavior; collect the minimum that answers a real question.
 - [ ] No personal data in logs or analytics: no e-mails, phone numbers, addresses, chat contents, or raw input text.
@@ -94,7 +110,7 @@ For web frontends, use OpenObserve's own RUM instead of bolting on a separate an
 - [ ] Sample high-volume signals (RUM sessions, spans) instead of deleting whole categories.
 - [ ] Watch the disk: a log aggregator with default settings will happily fill a phone.
 
-## 9. Before Shipping
+## 10. Before Shipping
 
 - [ ] Smoke test the loop end to end: one request produces one log line, one metric increment and one trace, all sharing the same `trace_id`.
 - [ ] Open the dashboards as a user would (public link, TV, phone browser) and confirm they are not empty.
