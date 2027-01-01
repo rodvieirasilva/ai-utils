@@ -12,7 +12,7 @@ Technology-agnostic standards for making a service **explainable after the fact*
 
 ## 1. Signal Design & Naming
 
-- [ ] Give every service a stable `service.name`, a `deployment.environment.name` (`prd`, `stg`, `dev` - three letters each; `homelab` for the homelab projects), `service.version` (SemVer), `vcs.revision` (git SHA) and a build/release timestamp (UTC), attached to every signal. In the homelab the environment is always `homelab`.
+- [ ] Give every service a stable `service.name`, a `deployment.environment.name` (`prd`, `stg`, `dev` - three letters each; `homelab` for the homelab projects), `service.version` (SemVer), `vcs.revision` (git SHA) and a build/release timestamp (UTC), attached to every signal. In the homelab the environment is always `homelab`. None of these are hardcoded constants: `env` comes from configuration (`--env` / `APP_ENV` / `DEPLOYMENT_ENVIRONMENT`, defaulting to a documented value per deploy), and `version`/`vcs.revision`/`release_datetime` are injected at build time (ldflags, buildinfo, generated file) - never typed by hand.
 - [ ] Use OpenTelemetry semantic conventions as the canonical attribute names (`service.name`, `deployment.environment.name`, `service.version`, `host.name`, `http.request.method`, `http.response.status_code`, `url.path`, `db.system.name`) and map any legacy alias (`service`, `env`, `level`) to them in one place.
 - [ ] Use one field vocabulary across logs, metrics and traces instead of per-signal synonyms; request-scoped fields live in the MDC (§3).
 - [ ] Timestamps in UTC (ISO-8601 or epoch), never local time, and keep clocks synced (NTP) across hosts - skew silently breaks log/trace correlation. OpenObserve stores `_timestamp` in microseconds and accepts `_timestamp`/`@timestamp` as microseconds or RFC 3339.
@@ -37,7 +37,7 @@ Technology-agnostic standards for making a service **explainable after the fact*
 ## 3. Structured Logs
 
 - [ ] Log one JSON object per event per line; never unstructured `printf` in new code.
-- [ ] Make the output configurable: level (`--log-level` / `LOG_LEVEL`), format (`json` for machines, `text` for humans) and sink (stdout/stderr, file, or direct OTLP/HTTP to OpenObserve) - with sane defaults per environment.
+- [ ] Make the output configurable: level (`--log-level` / `LOG_LEVEL`), format (`json` for machines, `text` for humans), sink (stdout/stderr, file, or direct OTLP/HTTP to OpenObserve) and environment/version labels - all from configuration or build metadata, with sane defaults per environment.
 - [ ] Support more than one sink when useful: a rotated file for offline debugging plus direct shipping to OpenObserve when it is reachable (the file is the fallback buffer, not the only path).
 - [ ] When shipping directly to OpenObserve, keep it non-blocking: bounded buffer, drop-or-spill policy on backpressure, and a warning when the exporter falls behind - a logging backend must never stall the app.
 - [ ] `message` is stable text ("payment failed"), context lives in fields (`order_id`, `amount`, `error`), so lines can be grouped and searched.
@@ -52,7 +52,7 @@ Technology-agnostic standards for making a service **explainable after the fact*
 ### Ambient Context (MDC)
 
 - [ ] Keep one mapped diagnostic context per unit of work, starting with the request-scoped core - `request_id`, `trace_id`, `span_id`, `session_id`, `user_id`, `route` - and build every log line from it instead of passing fields around by hand.
-- [ ] Extend the MDC with whatever the domain needs to explain an event, added at the boundary with a stable name: `service`, `env` (`homelab` in the homelab), `version` (SemVer), `git_sha` (short/full SHA), `release_datetime` (UTC), `api_version`, `endpoint` (the handler called), `http_method`, `http_status`, `duration_ms`, `host`, `device_serial`, `app_build`, `job_id`, `tenant_id`. Keep the list documented, not invented per log call.
+- [ ] Extend the MDC with whatever the domain needs to explain an event, added at the boundary with a stable name: `service`, `env` (from config; `homelab` in the homelab), `version` (SemVer), `git_sha` (short/full SHA), `release_datetime` (UTC), `api_version`, `endpoint` (the handler called), `http_method`, `http_status`, `duration_ms`, `host`, `device_serial`, `app_build`, `job_id`, `tenant_id`. Read the build/platform ones from config/build info, never from constants in code; keep the list documented, not invented per log call.
 - [ ] Every line has at least: `timestamp`, `level`, `service`, `env`, `message`, plus the MDC fields for request-scoped work.
 - [ ] Populate the MDC at the boundary (HTTP middleware, CLI run start, TUI session, job start), and propagate it to threads, async tasks, child processes (environment) and outbound calls (`traceparent`, `X-Request-Id`).
 - [ ] Clear or reset the MDC when the unit of work ends, so context never leaks into the next request or task.
@@ -91,7 +91,7 @@ For web frontends, use OpenObserve's own RUM instead of bolting on a separate an
 
 - [ ] Install `@openobserve/browser-rum` and `@openobserve/browser-logs`; initialize both once in the app entry point.
 - [ ] Get the RUM client token from **Data → Data sources → Real User Monitoring** in OpenObserve; inject it via env/build config, never hardcode or commit it.
-- [ ] Pass the real context: `applicationId`, `clientToken`, `site` (host:port), `organizationIdentifier`, `service`, `env` (`homelab` in the homelab), `version` (SemVer; add the git SHA and release datetime via `setGlobalContextProperty`), `apiVersion: "v1"`, and `insecureHTTP: true` only for LAN HTTP.
+- [ ] Pass the real context: `applicationId`, `clientToken`, `site` (host:port), `organizationIdentifier`, `service`, `env` (`homelab` in the homelab), `version` (SemVer; add the git SHA and release datetime via `setGlobalContextProperty`), `apiVersion: "v1"`, and `insecureHTTP: true` only for LAN HTTP. `env` and `version` come from the build/runtime config (Vite env, generated manifest), never literals in the source.
 - [ ] Enable `trackUserInteractions` (clicks and form submissions), `trackResources` and `trackLongTasks` - that is what answers "which button do users press".
 - [ ] Add explicit actions for the buttons that matter (`openobserveRum.addAction(name, context)`) with stable names (`click:refresh-dashboard`), and `addError` for handled errors that never reach the console.
 - [ ] Call `startView(name)` on SPA route changes **only** when `trackViewsManually: true`; by default the SDK already tracks `pushState`/`replaceState`/`popstate`/`hashchange` - otherwise use `setViewName(name)` to rename the current view (calling `startView` on every route with automatic tracking creates duplicate views).
