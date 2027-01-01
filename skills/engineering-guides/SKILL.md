@@ -30,8 +30,8 @@ Read every relevant file; don't stop at the first match.
 ## How to work through a guide
 
 1. **Find the files.** They live in the same directory as this `SKILL.md`
-   (`instructions/` in the ai-utils repo, or the installed skill directory).
-   `ls` it if unsure what is available.
+   (`skills/engineering-guides/` in the ai-utils repo, or the installed skill
+   directory). `ls` it if unsure what is available.
 2. **New project:** walk the sections in order during setup, and satisfy each
    item as you scaffold (architecture, UX, assets, resilience, testing,
    release, tooling). Don't defer release/testing items to "later".
