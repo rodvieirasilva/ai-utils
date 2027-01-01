@@ -275,7 +275,8 @@ Technology-agnostic standards for making a service **explainable after the fact*
 - [ ] Control consent and volume explicitly: `setTrackingConsent('granted' | 'not-granted')` (or the `trackingConsent` init option), `sessionSampleRate` (default 100), `sessionReplaySampleRate` (default 0), `telemetrySampleRate` (default 20), `excludedActivityUrls` and a `beforeSend` hook for scrubbing/dropping events.
 - [ ] Gate replay deliberately: `startSessionReplayRecording()` / `stopSessionReplayRecording()` / `startSessionReplayRecording({ force: true })` on error paths; `defaultPrivacyLevel: 'mask-user-input' | 'mask'` (default `mask-user-input`) plus `data-o2-privacy="mask|hidden"` on sensitive elements (SDK >= 0.4.3). No replay without consent.
 - [ ] Make the page CSP compatible: `connect-src` must include the OpenObserve `site`, and `worker-src blob:` is required for session replay.
-- [ ] Know where data lands: RUM events in `_rumdata` (`source = 'browser'`), browser logs in `_rumlog`, replay in `_sessionreplay` - set retention/alerts on those streams.
+- [ ] Know where data lands and where it is posted: RUM events in `_rumdata` (`source = 'browser'`), browser logs in `_rumlog`, replay in `_sessionreplay` - set retention/alerts on those streams. Cross-origin requests from the browser go to `${site}/rum/v1/{org}/rum`, `${site}/rum/v1/{org}/logs` and `${site}/rum/v1/{org}/replay` (e.g. `https://observe.example.com/rum/v1/default/rum`), or to a same-origin reverse proxy that forwards those paths.
+- [ ] OpenObserve OSS allows CORS only for its `ZO_WEB_URL` by default (e.g. `http://localhost:5080`). A browser RUM frontend served from any other origin is blocked until you either add that origin (comma-separated) to `ZO_CORS_ALLOWED_ORIGINS` and restart OpenObserve, or reverse-proxy the `${site}/rum/v1/...` endpoints on the frontend's own origin.
 - [ ] Pin the SDK version; use `@openobserve/browser-rum-slim` when you do not need session replay.
 - [ ] Upload source maps from CI (`POST /api/{org}/sourcemaps`, tagged with the exact `service`/`env`/`version` of the SDK init) only where supported - it is an **Enterprise** feature (needs a token with `sourcemaps` RBAC); on OSS, say so and keep minified traces in mind.
 - [ ] App RUM is enabled by the browser SDK init with the RUM client token - no server flag is needed. The server's `ZO_RUM_ENABLED` / `ZO_RUM_CLIENT_TOKEN` / `ZO_RUM_*` env vars only control RUM for the OpenObserve console's own UI.
@@ -285,6 +286,38 @@ Technology-agnostic standards for making a service **explainable after the fact*
 
 - [ ] Set retention per signal as per-stream config in the backend - e.g. logs 14 days, metrics 30 days, traces 7 days, RUM (`_rumdata`, `_rumlog`, `_sessionreplay`) 7 days. In OpenObserve: Streams → Stream Details → Data Retention (days) or `ZO_COMPACT_DATA_RETENTION_DAYS` (default 3650, min 3, `0` = forever, and per-type values like `30,logs:21,metrics:180` are accepted).
 - [ ] Give the backend a memory budget and a disk cap: `ZO_MEMORY_BUDGET_PERCENT` (default 80, range 1-200; in the main source, not yet listed on the env-vars docs page), `ZO_COMPACT_FAST_MODE=false` (about half the memory), `ZO_MEMORY_CIRCUIT_BREAKER_ENABLED=false` / `ZO_MEMORY_CIRCUIT_BREAKER_RATIO=90`, `ZO_DISK_CACHE_MAX_SIZE` (default 50% of free disk).
+
+### A.4 Send and validate one log record over OTLP/HTTP JSON
+
+- [ ] Send one OTLP/HTTP JSON log record with Basic auth and the `stream-name` header; put the one-line JSON log in `body.stringValue` and `service.name` / `host.name` / `deployment.environment.name` in the resource attributes. Verified end-to-end against OpenObserve OSS - the line lands in `homelab_logs` with `process`, `level`, `message`, `request_id`, `host_name`, `service_name` and `deployment_environment_name` parsed:
+
+```bash
+# OPENOBSERVE_USER / OPENOBSERVE_PASSWORD come from the environment or a local .env
+curl -sS -u "$OPENOBSERVE_USER:$OPENOBSERVE_PASSWORD" \
+  -H 'Content-Type: application/json' \
+  -H 'stream-name: homelab_logs' \
+  -d "{\"resourceLogs\":[{\"resource\":{\"attributes\":[
+    {\"key\":\"service.name\",\"value\":{\"stringValue\":\"myservice\"}},
+    {\"key\":\"host.name\",\"value\":{\"stringValue\":\"myhost\"}},
+    {\"key\":\"deployment.environment.name\",\"value\":{\"stringValue\":\"homelab\"}}]},
+    \"scopeLogs\":[{\"logRecords\":[{
+      \"timeUnixNano\":\"$(date +%s%N)\",\"severityText\":\"INFO\",
+      \"body\":{\"stringValue\":\"{\\\"level\\\":\\\"info\\\",\\\"msg\\\":\\\"hello\\\",\\\"request_id\\\":\\\"r1\\\"}\"},
+      \"attributes\":[{\"key\":\"process\",\"value\":{\"stringValue\":\"myservice\"}}]}]}]}]}" \
+  http://observe.home.arpa/api/default/v1/logs
+```
+
+- [ ] Validate it with the OpenObserve SQL search API (`/api/{org}/_search?type=logs`, timestamps in microseconds, `size` caps hits) - replace the SQL, the `process` value and the time window:
+
+```bash
+S=$(( ($(date +%s) - 900) * 1000000 )); E=$(( $(date +%s) * 1000000 ))
+curl -sS -u "$OPENOBSERVE_USER:$OPENOBSERVE_PASSWORD" \
+  -H 'Content-Type: application/json' \
+  -d "{\"query\":{\"sql\":\"SELECT * FROM \\\"homelab_logs\\\" WHERE process = 'myservice' ORDER BY _timestamp DESC\",\"start_time\":$S,\"end_time\":$E,\"from\":0,\"size\":3}}" \
+  'http://observe.home.arpa/api/default/_search?type=logs' | jq -c '.hits[0]'
+```
+
+Expected (trimmed): `{"_timestamp":...,"body":"hello","deployment_environment_name":"homelab","host_name":"myhost","level":"info","process":"myservice","request_id":"r1","service_name":"myservice","severity":"INFO"}`. For RUM, query `"_rumdata"` instead of `"homelab_logs"` and filter on `service` instead of `process`.
 
 ---
 
