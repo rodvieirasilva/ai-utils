@@ -33,6 +33,9 @@ Technology-agnostic standards for making a service **explainable after the fact*
 ## 3. Structured Logs
 
 - [ ] Log one JSON object per event per line; never unstructured `printf` in new code.
+- [ ] Make the output configurable: level (`--log-level` / `LOG_LEVEL`), format (`json` for machines, `text` for humans) and sink (stdout/stderr, file, or direct OTLP/HTTP to OpenObserve) - with sane defaults per environment.
+- [ ] Support more than one sink when useful: a rotated file for offline debugging plus direct shipping to OpenObserve when it is reachable (file as the fallback buffer, not the only path).
+- [ ] When shipping directly to OpenObserve, keep it non-blocking: bounded buffer, drop-or-spill policy on backpressure, and a warning when the exporter falls behind - a logging backend must never stall the app.
 - [ ] Every line has at least: `timestamp`, `level`, `service`, `env`, `message`, and - for request-scoped work - `request_id` and `trace_id`.
 - [ ] `message` is stable text ("payment failed"), context lives in fields (`order_id`, `amount`, `error`), so lines can be grouped and searched.
 - [ ] Put an error's type, message and stack trace in fields of **one** entry; do not let a stack trace become dozens of separate lines.
@@ -91,6 +94,7 @@ For web frontends, use OpenObserve's own RUM instead of bolting on a separate an
 ## 8. OpenObserve Integration (ready wiring)
 
 - [ ] Send OTLP over HTTP to the collector relay (e.g. `http://127.0.0.1:4318/v1/logs`, `/v1/metrics`, `/v1/traces`) or directly to `POST /api/{org}/v1/logs|v1/metrics|v1/traces`.
+- [ ] File logs are not an alternative to shipping: keep the file for offline debugging and tail it with a collector (filelog), or export straight from the app - choose per deployment and make it a config knob, not a hardcoded path.
 - [ ] Send Prometheus metrics by remote write to `POST /api/{org}/prometheus/api/v1/write` (vmagent or any remote-write client).
 - [ ] Authenticate with basic auth (user/password) or an ingestion token; keep credentials in the environment or a root-only file, never in the repo.
 - [ ] Use `org = default` for the homelab and name streams predictably (`<service>_logs`, `<service>_metrics`), so dashboards and retention policies can be automated.
