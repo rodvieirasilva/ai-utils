@@ -12,7 +12,7 @@ Technology-agnostic standards for making a service **explainable after the fact*
 
 ## 1. Signal Design & Naming
 
-- [ ] Give every service a stable `service.name`, a `deployment.environment.name` (`production`, `staging`, `dev`) and a `service.version` (git SHA or SemVer), attached to every signal.
+- [ ] Give every service a stable `service.name`, a `deployment.environment.name` (`prod`, `stg`, `dev` - `homelab` for the homelab projects), `service.version` (SemVer), `vcs.revision` (git SHA) and a build/release timestamp (UTC), attached to every signal. In the homelab the environment is always `homelab`.
 - [ ] Use OpenTelemetry semantic conventions as the canonical attribute names (`service.name`, `deployment.environment.name`, `service.version`, `host.name`, `http.request.method`, `http.response.status_code`, `url.path`, `db.system.name`) and map any legacy alias (`service`, `env`, `level`) to them in one place.
 - [ ] Use one field vocabulary across logs, metrics and traces instead of per-signal synonyms; request-scoped fields live in the MDC (§3).
 - [ ] Timestamps in UTC (ISO-8601 or epoch), never local time, and keep clocks synced (NTP) across hosts - skew silently breaks log/trace correlation. OpenObserve stores `_timestamp` in microseconds and accepts `_timestamp`/`@timestamp` as microseconds or RFC 3339.
@@ -52,7 +52,7 @@ Technology-agnostic standards for making a service **explainable after the fact*
 ### Ambient Context (MDC)
 
 - [ ] Keep one mapped diagnostic context per unit of work, starting with the request-scoped core - `request_id`, `trace_id`, `span_id`, `session_id`, `user_id`, `route` - and build every log line from it instead of passing fields around by hand.
-- [ ] Extend the MDC with whatever the domain needs to explain an event, added at the boundary with a stable name: `service`, `env`, `version`, `api_version`, `endpoint` (the handler called), `http_method`, `http_status`, `duration_ms`, `host`, `device_serial`, `app_build`, `job_id`, `tenant_id`. Keep the list documented, not invented per log call.
+- [ ] Extend the MDC with whatever the domain needs to explain an event, added at the boundary with a stable name: `service`, `env` (`homelab` in the homelab), `version` (SemVer), `git_sha` (short/full SHA), `release_datetime` (UTC), `api_version`, `endpoint` (the handler called), `http_method`, `http_status`, `duration_ms`, `host`, `device_serial`, `app_build`, `job_id`, `tenant_id`. Keep the list documented, not invented per log call.
 - [ ] Every line has at least: `timestamp`, `level`, `service`, `env`, `message`, plus the MDC fields for request-scoped work.
 - [ ] Populate the MDC at the boundary (HTTP middleware, CLI run start, TUI session, job start), and propagate it to threads, async tasks, child processes (environment) and outbound calls (`traceparent`, `X-Request-Id`).
 - [ ] Clear or reset the MDC when the unit of work ends, so context never leaks into the next request or task.
@@ -91,7 +91,7 @@ For web frontends, use OpenObserve's own RUM instead of bolting on a separate an
 
 - [ ] Install `@openobserve/browser-rum` and `@openobserve/browser-logs`; initialize both once in the app entry point.
 - [ ] Get the RUM client token from **Data → Data sources → Real User Monitoring** in OpenObserve; inject it via env/build config, never hardcode or commit it.
-- [ ] Pass the real context: `applicationId`, `clientToken`, `site` (host:port), `organizationIdentifier`, `service`, `env`, `version`, `apiVersion: "v1"`, and `insecureHTTP: true` only for LAN HTTP.
+- [ ] Pass the real context: `applicationId`, `clientToken`, `site` (host:port), `organizationIdentifier`, `service`, `env` (`homelab` in the homelab), `version` (SemVer; add the git SHA and release datetime via `setGlobalContextProperty`), `apiVersion: "v1"`, and `insecureHTTP: true` only for LAN HTTP.
 - [ ] Enable `trackUserInteractions` (clicks and form submissions), `trackResources` and `trackLongTasks` - that is what answers "which button do users press".
 - [ ] Add explicit actions for the buttons that matter (`openobserveRum.addAction(name, context)`) with stable names (`click:refresh-dashboard`), and `addError` for handled errors that never reach the console.
 - [ ] Call `startView(name)` on SPA route changes **only** when `trackViewsManually: true`; by default the SDK already tracks `pushState`/`replaceState`/`popstate`/`hashchange` - otherwise use `setViewName(name)` to rename the current view (calling `startView` on every route with automatic tracking creates duplicate views).
@@ -129,6 +129,7 @@ For web frontends, use OpenObserve's own RUM instead of bolting on a separate an
 - [ ] Send OTLP over HTTP to the collector relay (`http://127.0.0.1:4318/v1/logs`, `/v1/metrics`, `/v1/traces`) or directly to `POST /api/{org}/v1/logs|v1/metrics|v1/traces`. For logs and traces, set the `stream-name` header (default stream is `default`; names allow letters, numbers, underscores and colons). In a collector `otlphttp` exporter the endpoint must have **no trailing slash**.
 - [ ] For non-OTLP shippers: `POST /api/{org}/{stream}/_json` accepts a JSON array (or one object), `POST /api/{org}/{stream}/_multi` accepts JSON lines, and `POST /api/{org}/_bulk` is Elasticsearch-`_bulk`-compatible NDJSON. Splunk forwarders use `POST /services/collector` (or `/services/collector/event`) with `Authorization: Splunk <hec-token>` and no `/api/` segment; `POST /api/{org}/_hec` is the Basic-auth HEC variant where each event's `index` is the stream (`GET /services/collector/health` for health).
 - [ ] Send Prometheus metrics by remote write to `POST /api/{org}/prometheus/api/v1/write` (`Content-Type: application/x-protobuf`, snappy-compressed; vmagent or any remote-write client does it).
+- [ ] Use `org = default` for a small deployment: name log/trace streams predictably with the `stream-name` header (`<service>_logs`), prefix metric names by service (OpenObserve uses the metric name as the stream name), and send `deployment.environment.name = homelab`, so dashboards and retention can be automated.
 - [ ] Authenticate with basic auth (user/password, `Authorization: Basic base64(user:password)`), an ingestion token (IAM → Ingestion Tokens, prefix `o2oi_`, sent as `-u "<token-name>:o2oi_..."`), or the RUM client token (`rum...`, from Data → Data sources → Real User Monitoring or `/api/{org}/rumtoken`). Keep credentials in the environment or a root-only file, never in the repo.
 - [ ] Mind the ingestion window when shipping old logs (`ZO_INGEST_ALLOWED_UPTO`, default 5 hours - older records are dropped; `ZO_INGEST_ALLOWED_IN_FUTURE`, default 24 hours) and record shape limits (`ZO_COLS_PER_RECORD_LIMIT` 1000 in OSS, `ZO_INGEST_FLATTEN_LEVEL` 3).
 - [ ] App RUM is enabled by the browser SDK init (§6) with the RUM client token - no server flag is needed. The server's `ZO_RUM_ENABLED` / `ZO_RUM_CLIENT_TOKEN` / `ZO_RUM_*` env vars only control RUM for the OpenObserve console's own UI.
