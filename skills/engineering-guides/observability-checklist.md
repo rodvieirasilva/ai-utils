@@ -6,6 +6,7 @@ Technology-agnostic standards for making a service **explainable after the fact*
 > - **New project:** decide the three signals (and RUM for web/mobile) before the first deploy, so instrumentation is part of the scaffold, not a retrofit.
 > - **Existing project:** audit signal by signal. For every unchecked item choose: fix now, open an issue, or accept the risk with a one-line reason.
 > - Pair it with `backend-checklist.md` (services), `frontend-checklist.md` (web), `cli-checklist.md` (CLIs), `tui-checklist.md` (TUIs), `mobile-app-checklist.md` (apps), `desktop-app-checklist.md` (desktop) and `bash-checklist.md` (scheduled jobs).
+> - This is the single observability checklist: the topic guides keep their own code-level rules, but logging/metrics/tracing/analytics policy lives here - link to it instead of restating it.
 
 ---
 
@@ -13,9 +14,8 @@ Technology-agnostic standards for making a service **explainable after the fact*
 
 - [ ] Give every service a stable `service` name, an `env` (`production`, `staging`, `dev`) and a `version` (git SHA or SemVer), attached to every signal.
 - [ ] Use OpenTelemetry semantic conventions for the common attributes (`service.name`, `deployment.environment`, `host.name`, `http.request.method`, `http.response.status_code`, `url.path`, `db.system`).
-- [ ] Use one field vocabulary across logs, metrics and traces (`request_id`, `trace_id`, `span_id`, `user_id`, `route`) instead of per-signal synonyms.
+- [ ] Use one field vocabulary across logs, metrics and traces (`request_id`, `trace_id`, `span_id`, `user_id`, `route`) instead of per-signal synonyms - the MDC (§3) is where the request-scoped ones live.
 - [ ] Timestamps in UTC (ISO-8601 or epoch), never local time.
-- [ ] Keep identifiers out of metric labels - ids belong in logs and traces (high cardinality explodes metrics).
 
 ## 2. Where the Signals Live by App Shape
 
@@ -36,10 +36,19 @@ Technology-agnostic standards for making a service **explainable after the fact*
 - [ ] Make the output configurable: level (`--log-level` / `LOG_LEVEL`), format (`json` for machines, `text` for humans) and sink (stdout/stderr, file, or direct OTLP/HTTP to OpenObserve) - with sane defaults per environment.
 - [ ] Support more than one sink when useful: a rotated file for offline debugging plus direct shipping to OpenObserve when it is reachable (file as the fallback buffer, not the only path).
 - [ ] When shipping directly to OpenObserve, keep it non-blocking: bounded buffer, drop-or-spill policy on backpressure, and a warning when the exporter falls behind - a logging backend must never stall the app.
-- [ ] Every line has at least: `timestamp`, `level`, `service`, `env`, `message`, and - for request-scoped work - `request_id` and `trace_id`.
+
+### Ambient Context (MDC)
+
+- [ ] Keep one mapped diagnostic context per unit of work - `request_id`, `trace_id`, `span_id`, `session_id`, `user_id`, `route`, `host` - and build every log line from it instead of passing fields around by hand.
+- [ ] Populate the MDC at the boundary (HTTP middleware, CLI run start, TUI session, job start), and propagate it to threads, async tasks, child processes (environment) and outbound calls (`traceparent`, `X-Request-Id`).
+- [ ] Clear or reset the MDC when the unit of work ends, so context never leaks into the next request or task.
+- [ ] Never put secrets, tokens or raw personal data in the MDC - it is copied into every line, error report and crash dump.
+- [ ] Flatten the MDC into top-level JSON fields (not one nested blob) so search facets and dashboards can index each field.
+
+- [ ] Every line has at least: `timestamp`, `level`, `service`, `env`, `message` - plus the MDC fields for request-scoped work.
 - [ ] `message` is stable text ("payment failed"), context lives in fields (`order_id`, `amount`, `error`), so lines can be grouped and searched.
 - [ ] Put an error's type, message and stack trace in fields of **one** entry; do not let a stack trace become dozens of separate lines.
-- [ ] Never log secrets: tokens, passwords, `Authorization` headers, cookies, private keys, full payloads of personal data. Redact centrally, not per call site.
+- [ ] Redact centrally, never per call site: tokens, passwords, `Authorization` headers, cookies, private keys and personal-data payloads (see §9).
 - [ ] Log at boundaries (request in/out, job start/end, outbound call, retry, decision), not on every internal line.
 - [ ] Use levels honestly: `error` = someone must act, `warn` = degraded but handled, `info` = lifecycle, `debug` = off in production.
 - [ ] Bound the file: rotation and retention, or a log shipper that owns it - an unbounded log file is a disk incident waiting to happen.
@@ -51,7 +60,7 @@ Technology-agnostic standards for making a service **explainable after the fact*
 - [ ] Instrument with OTLP and one server span per request; child spans for outbound HTTP, database, queue and MCP calls.
 - [ ] Propagate W3C `traceparent` from the edge (reverse proxy, load balancer) through every hop, including background jobs and message queues.
 - [ ] Set span status on failure and attach the exception as a span event; never drop the error context between log and span.
-- [ ] Correlate logs and traces by `trace_id`/`span_id` in both directions (log → trace, trace → logs).
+- [ ] Correlate logs and traces by `trace_id`/`span_id` in both directions (log → trace, trace → logs); the MDC is the single source of those ids.
 - [ ] Choose sampling deliberately (head sampling per service, or tail sampling in the collector) and document it.
 
 ## 5. Metrics
@@ -76,8 +85,12 @@ For web frontends, use OpenObserve's own RUM instead of bolting on a separate an
 - [ ] Enable `trackUserInteractions` (clicks and form submissions), `trackResources` and `trackLongTasks` - that is what answers "which button do users press".
 - [ ] Add explicit actions for the buttons that matter (`openobserveRum.addAction(name, context)`) with stable names (`click:refresh-dashboard`), and `addError` for handled errors that never reach the console.
 - [ ] Call `startView` on SPA route changes so views match pages, not the first load.
-- [ ] `setUser` only with a pseudonymous id (and non-sensitive fields); `clearUser` on logout.
-- [ ] Set `defaultPrivacyLevel` to `mask-user-input` (or `mask`) for family/homelab users, and never enable session replay for people who did not consent.
+- [ ] Identify the user with a pseudonymous id plus non-sensitive tags (`setUser({ id, role, plan, device_kind })`); never e-mail, name or document ids. `clearUser` on logout.
+- [ ] Let the SDK own the session id, mark login/logout so sessions mean something, and carry the session id on any event you send yourself.
+- [ ] Set global context once (`setGlobalContextProperty`: app version, site, device kind) and per-event context on actions (`addAction("dashboard:refresh", { panel, range })`).
+- [ ] Name custom events with a stable taxonomy - `area:action` (`tv:play`, `dashboard:refresh`) - and always send the same context keys for the same event.
+- [ ] Attach the current view and feature-flag values (`addFeatureFlagEvaluation`) to events so the analytics can be sliced later.
+- [ ] Set `defaultPrivacyLevel` to `mask-user-input` (or `mask`) for family/homelab users and never record replay without consent (policy in §9).
 - [ ] Keep `forwardErrorsToLogs: true` so frontend errors land in the same log stream as backend ones.
 - [ ] Watch Core Web Vitals (LCP, FID/INP, CLS) from the RUM dashboard; treat them as regression signals, not vanity numbers.
 - [ ] For Android/iOS/React Native apps, use the mobile RUM SDKs instead of the browser one (see the OpenObserve RUM docs).
@@ -102,7 +115,6 @@ For web frontends, use OpenObserve's own RUM instead of bolting on a separate an
 - [ ] Keep dashboards and alert rules as JSON in git and apply them with a script - the UI is for exploring, the repo is the source of truth.
 - [ ] Give every dashboard a public link with frozen variable values when it is meant for a TV/Glance board, and verify it renders without login.
 - [ ] Self-monitor the observability stack (health, disk, memory) and never ingest its own logs back into itself - a feedback loop eats the disk.
-- [ ] Set per-stream retention and a memory budget for the backend; a homelab node is not a cloud data lake.
 
 ## 9. Privacy, Retention & Cost
 
@@ -110,7 +122,7 @@ For web frontends, use OpenObserve's own RUM instead of bolting on a separate an
 - [ ] No personal data in logs or analytics: no e-mails, phone numbers, addresses, chat contents, or raw input text.
 - [ ] Pseudonymize users (`user_id` random, not e-mail/CPF) and document the mapping outside the telemetry.
 - [ ] Mask form inputs and any personal content before session replay; respect consent and give an off switch.
-- [ ] Set retention per signal (logs days, metrics weeks, traces days, RUM sessions days) and enforce it in the backend config.
+- [ ] Set retention per signal (logs days, metrics weeks, traces days, RUM sessions days) as per-stream config in the backend, plus a memory budget for that backend - a homelab node is not a cloud data lake.
 - [ ] Sample high-volume signals (RUM sessions, spans) instead of deleting whole categories.
 - [ ] Watch the disk: a log aggregator with default settings will happily fill a phone.
 
