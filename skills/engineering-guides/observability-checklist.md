@@ -1,0 +1,103 @@
+# Observability Engineering Guide & Checklist
+
+Technology-agnostic standards for making a service **explainable after the fact**: logs, metrics, traces, frontend RUM and product analytics, all wired so they correlate - with a ready integration path for OpenObserve.
+
+> **How to use this guide**
+> - **New project:** decide the three signals (and RUM for web/mobile) before the first deploy, so instrumentation is part of the scaffold, not a retrofit.
+> - **Existing project:** audit signal by signal. For every unchecked item choose: fix now, open an issue, or accept the risk with a one-line reason.
+> - Pair it with `backend-checklist.md` (services), `frontend-checklist.md` (web), `mobile-app-checklist.md` (apps) and `bash-checklist.md` (scheduled jobs).
+
+---
+
+## 1. Signal Design & Naming
+
+- [ ] Give every service a stable `service` name, an `env` (`production`, `staging`, `dev`) and a `version` (git SHA or SemVer), attached to every signal.
+- [ ] Use OpenTelemetry semantic conventions for the common attributes (`service.name`, `deployment.environment`, `host.name`, `http.request.method`, `http.response.status_code`, `url.path`, `db.system`).
+- [ ] Use one field vocabulary across logs, metrics and traces (`request_id`, `trace_id`, `span_id`, `user_id`, `route`) instead of per-signal synonyms.
+- [ ] Timestamps in UTC (ISO-8601 or epoch), never local time.
+- [ ] Keep identifiers out of metric labels - ids belong in logs and traces (high cardinality explodes metrics).
+
+## 2. Structured Logs
+
+- [ ] Log one JSON object per event per line; never unstructured `printf` in new code.
+- [ ] Every line has at least: `timestamp`, `level`, `service`, `env`, `message`, and - for request-scoped work - `request_id` and `trace_id`.
+- [ ] `message` is stable text ("payment failed"), context lives in fields (`order_id`, `amount`, `error`), so lines can be grouped and searched.
+- [ ] Put an error's type, message and stack trace in fields of **one** entry; do not let a stack trace become dozens of separate lines.
+- [ ] Never log secrets: tokens, passwords, `Authorization` headers, cookies, private keys, full payloads of personal data. Redact centrally, not per call site.
+- [ ] Log at boundaries (request in/out, job start/end, outbound call, retry, decision), not on every internal line.
+- [ ] Use levels honestly: `error` = someone must act, `warn` = degraded but handled, `info` = lifecycle, `debug` = off in production.
+- [ ] Bound the file: rotation and retention, or a log shipper that owns it - an unbounded log file is a disk incident waiting to happen.
+- [ ] Write a partial line only when you mean it: disable force-flush/short read timeouts that can cut a line in half.
+
+## 3. Traces
+
+- [ ] Instrument with OTLP and one server span per request; child spans for outbound HTTP, database, queue and MCP calls.
+- [ ] Propagate W3C `traceparent` from the edge (reverse proxy, load balancer) through every hop, including background jobs and message queues.
+- [ ] Set span status on failure and attach the exception as a span event; never drop the error context between log and span.
+- [ ] Correlate logs and traces by `trace_id`/`span_id` in both directions (log → trace, trace → logs).
+- [ ] Choose sampling deliberately (head sampling per service, or tail sampling in the collector) and document it.
+
+## 4. Metrics
+
+- [ ] Expose Prometheus text at `/metrics` (counters, gauges, histograms with meaningful buckets), or `statlite-metrics/v1` JSON for very small apps - see the StatLite note in `backend-checklist.md`.
+- [ ] Instrument the RED signals per route: requests, errors, duration (histogram), plus in-flight requests.
+- [ ] Export runtime/process metrics (CPU, RSS, heap, GC, open FDs, goroutines/threads) for free from the runtime you use.
+- [ ] Instrument business events too: jobs succeeded/failed, messages sent, queue depth - not only HTTP.
+- [ ] Keep label sets bounded and documented; never label a metric with user ids, request ids, file paths or raw URLs.
+- [ ] Metric names are an API: stable, prefixed by service (`myservice_http_requests_total`), documented in the README.
+- [ ] Expose a `/healthz` (liveness) and `/readyz` (readiness) - uptime checks and process supervisors depend on them.
+
+## 5. Frontend RUM & Product Analytics (OpenObserve RUM)
+
+For web frontends, use OpenObserve's own RUM instead of bolting on a separate analytics product.
+
+- [ ] Install `@openobserve/browser-rum` and `@openobserve/browser-logs`; initialize both once in the app entry point.
+- [ ] Get the RUM client token from **Data → Data sources → Real User Monitoring** in OpenObserve; inject it via env/build config, never hardcode or commit it.
+- [ ] Pass the real context: `applicationId`, `clientToken`, `site` (host:port), `organizationIdentifier`, `service`, `env`, `version`, `apiVersion: "v1"`, and `insecureHTTP: true` only for LAN HTTP.
+- [ ] Enable `trackUserInteractions` (clicks and form submissions), `trackResources` and `trackLongTasks` - that is what answers "which button do users press".
+- [ ] Add explicit actions for the buttons that matter (`openobserveRum.addAction(name, context)`) with stable names (`click:refresh-dashboard`), and `addError` for handled errors that never reach the console.
+- [ ] Call `startView` on SPA route changes so views match pages, not the first load.
+- [ ] `setUser` only with a pseudonymous id (and non-sensitive fields); `clearUser` on logout.
+- [ ] Set `defaultPrivacyLevel` to `mask-user-input` (or `mask`) for family/homelab users, and never enable session replay for people who did not consent.
+- [ ] Keep `forwardErrorsToLogs: true` so frontend errors land in the same log stream as backend ones.
+- [ ] Watch Core Web Vitals (LCP, FID/INP, CLS) from the RUM dashboard; treat them as regression signals, not vanity numbers.
+- [ ] For Android/iOS/React Native apps, use the mobile RUM SDKs instead of the browser one (see the OpenObserve RUM docs).
+
+## 6. Error Traceability & Alerting
+
+- [ ] Every error is traceable: which service/route, what failed, for which request (`request_id`, `trace_id`), affecting how many users.
+- [ ] Group identical errors (type + top stack frame + route) so one issue is one row, not 500 events.
+- [ ] Alert on new issues and on error-rate spikes - not on every occurrence.
+- [ ] Every alert has a threshold, a cooldown/`for` window, a runbook line, and a recovery notification.
+- [ ] Route alerts to a channel a human reads (the homelab WhatsApp gateway, e-mail) and test both firing and recovery.
+- [ ] Dashboards link error → trace → log for the same request; if a person has to copy an id between three screens, automate one of the steps.
+
+## 7. OpenObserve Integration (ready wiring)
+
+- [ ] Send OTLP over HTTP to the collector relay (e.g. `http://127.0.0.1:4318/v1/logs`, `/v1/metrics`, `/v1/traces`) or directly to `POST /api/{org}/v1/logs|v1/metrics|v1/traces`.
+- [ ] Send Prometheus metrics by remote write to `POST /api/{org}/prometheus/api/v1/write` (vmagent or any remote-write client).
+- [ ] Authenticate with basic auth (user/password) or an ingestion token; keep credentials in the environment or a root-only file, never in the repo.
+- [ ] Use `org = default` for the homelab and name streams predictably (`<service>_logs`, `<service>_metrics`), so dashboards and retention policies can be automated.
+- [ ] Enable RUM on the server (`ZO_RUM_ENABLED=true`, `ZO_RUM_CLIENT_TOKEN=...`) only for apps you actually instrument.
+- [ ] Keep dashboards and alert rules as JSON in git and apply them with a script - the UI is for exploring, the repo is the source of truth.
+- [ ] Give every dashboard a public link with frozen variable values when it is meant for a TV/Glance board, and verify it renders without login.
+- [ ] Self-monitor the observability stack (health, disk, memory) and never ingest its own logs back into itself - a feedback loop eats the disk.
+- [ ] Set per-stream retention and a memory budget for the backend; a homelab node is not a cloud data lake.
+
+## 8. Privacy, Retention & Cost
+
+- [ ] Classify what you collect: operational telemetry vs. user behavior; collect the minimum that answers a real question.
+- [ ] No personal data in logs or analytics: no e-mails, phone numbers, addresses, chat contents, or raw input text.
+- [ ] Pseudonymize users (`user_id` random, not e-mail/CPF) and document the mapping outside the telemetry.
+- [ ] Mask form inputs and any personal content before session replay; respect consent and give an off switch.
+- [ ] Set retention per signal (logs days, metrics weeks, traces days, RUM sessions days) and enforce it in the backend config.
+- [ ] Sample high-volume signals (RUM sessions, spans) instead of deleting whole categories.
+- [ ] Watch the disk: a log aggregator with default settings will happily fill a phone.
+
+## 9. Before Shipping
+
+- [ ] Smoke test the loop end to end: one request produces one log line, one metric increment and one trace, all sharing the same `trace_id`.
+- [ ] Open the dashboards as a user would (public link, TV, phone browser) and confirm they are not empty.
+- [ ] Fire one alert on purpose and confirm the notification and the recovery arrive.
+- [ ] Check the error path: an uncaught exception is visible with its stack trace and request context.
+- [ ] Re-read the collected fields and ask of each one: would this person be embarrassed to see it public?

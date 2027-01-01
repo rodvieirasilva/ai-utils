@@ -1,6 +1,6 @@
 ---
 name: engineering-guides
-description: Find and apply the ai-utils engineering checklists (frontend, backend, CLI, TUI, desktop, mobile, Bash scripting, build hygiene) when starting, auditing, or modernizing a project. Use when scaffolding a new app or service, writing or reviewing shell scripts, or deciding which checklist applies.
+description: Find and apply the ai-utils engineering checklists (frontend, backend, CLI, TUI, desktop, mobile, Bash scripting, observability, build hygiene) when starting, auditing, or modernizing a project. Use when scaffolding a new app or service, writing or reviewing shell scripts, or deciding which checklist applies.
 ---
 
 # Engineering guides
@@ -20,6 +20,7 @@ Each guide is a Markdown file next to this one, written as numbered sections of
 | A terminal UI | `tui-checklist.md` |
 | A native desktop app (Qt, Electron, Tauri...) | `desktop-app-checklist.md` |
 | A phone/tablet app (Android, iOS, Flutter...) | `mobile-app-checklist.md` |
+| Any project that ships logs, metrics, traces or analytics | `observability-checklist.md` |
 | Any project that builds a lot | `build-hygiene.md` |
 
 Several guides often apply together - for example a mobile app also uses

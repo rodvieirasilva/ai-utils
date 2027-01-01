@@ -20,6 +20,7 @@ Portable `SKILL.md` packages for coding agents:
   - [TUI Checklist](skills/engineering-guides/tui-checklist.md)
   - [Desktop App Checklist](skills/engineering-guides/desktop-app-checklist.md)
   - [Mobile App Checklist](skills/engineering-guides/mobile-app-checklist.md)
+  - [Observability Checklist](skills/engineering-guides/observability-checklist.md)
   - [Build & Disk Hygiene Guide](skills/engineering-guides/build-hygiene.md)
 - [blog-writer](skills/blog-writer/SKILL.md) - write posts and project pages for the rodvieirasilva.github.io blog (history-teller posts, seller-style project pages, cross-linking, visuals, EN + PT-BR)
 - [Telegram MCP](skills/telegram-mcp/SKILL.md) - set up a Telegram MCP server and connect it to OpenCode and Antigravity
