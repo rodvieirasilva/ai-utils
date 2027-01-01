@@ -106,10 +106,12 @@ For web frontends, use OpenObserve's own RUM instead of bolting on a separate an
 
 ## 8. OpenObserve Integration (ready wiring)
 
+- [ ] Prefer OTLP for new projects - OpenObserve's own recommendation: OTLP/HTTP (4318) is the simple default, OTLP/gRPC (4317 locally, 5081 on OpenObserve) when HTTP/2 is available.
 - [ ] Send OTLP over HTTP to the collector relay (e.g. `http://127.0.0.1:4318/v1/logs`, `/v1/metrics`, `/v1/traces`) or directly to `POST /api/{org}/v1/logs|v1/metrics|v1/traces`.
+- [ ] For non-OTLP shippers, JSON is the portable log format (`POST /api/{org}/{stream}/_json`, one object per line) and HEC covers Splunk-style forwarders (`POST /api/{org}/_hec`).
 - [ ] File logs are not an alternative to shipping: keep the file for offline debugging and tail it with a collector (filelog), or export straight from the app - choose per deployment and make it a config knob, not a hardcoded path.
 - [ ] Send Prometheus metrics by remote write to `POST /api/{org}/prometheus/api/v1/write` (vmagent or any remote-write client).
-- [ ] Authenticate with basic auth (user/password) or an ingestion token; keep credentials in the environment or a root-only file, never in the repo.
+- [ ] Authenticate with basic auth (user/password, `Authorization: Basic base64(user:password)`) or an ingestion token; keep credentials in the environment or a root-only file, never in the repo.
 - [ ] Use `org = default` for the homelab and name streams predictably (`<service>_logs`, `<service>_metrics`), so dashboards and retention policies can be automated.
 - [ ] Enable RUM on the server (`ZO_RUM_ENABLED=true`, `ZO_RUM_CLIENT_TOKEN=...`) only for apps you actually instrument.
 - [ ] Keep dashboards and alert rules as JSON in git and apply them with a script - the UI is for exploring, the repo is the source of truth.
